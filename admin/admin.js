@@ -63,11 +63,26 @@
   }
 
   // ---- storage ----
+  // The GitHub token lives only in this tab (sessionStorage) unless "remember me" is ticked on a trusted device;
+  // then it is kept in localStorage for at most REMEMBER_DAYS.
+  var REMEMBER_DAYS = 30, IDLE_MINUTES = 30, remember = false;
   function loadCfg() {
     try { cfg = JSON.parse(localStorage.getItem("admin-cfg") || "{}"); } catch (e) { cfg = {}; }
     ["owner", "repo", "branch"].forEach(function (k) { cfg[k] = cfg[k] || DEFAULTS[k]; });
+    if (cfg.token) {
+      // logins saved before this rule existed count from now
+      if (!cfg.at) cfg.at = Date.now();
+      if (Date.now() - cfg.at > REMEMBER_DAYS * 864e5) { delete cfg.token; delete cfg.at; saveCfg(); }
+      else remember = true;
+    }
+    if (!cfg.token) { try { cfg.token = sessionStorage.getItem("admin-token") || undefined; } catch (e) {} }
   }
-  function saveCfg() { try { localStorage.setItem("admin-cfg", JSON.stringify(cfg)); } catch (e) {} }
+  function saveCfg() {
+    var keep = { owner: cfg.owner, repo: cfg.repo, branch: cfg.branch };
+    if (remember && cfg.token) { keep.token = cfg.token; keep.at = cfg.at || Date.now(); }
+    try { localStorage.setItem("admin-cfg", JSON.stringify(keep)); } catch (e) {}
+    try { if (cfg.token && !remember) sessionStorage.setItem("admin-token", cfg.token); else sessionStorage.removeItem("admin-token"); } catch (e) {}
+  }
 
   // ---- GitHub API ----
   function api(path, opts) {
@@ -187,16 +202,20 @@
   }
 
   // ---- uploads ----
-  function resizeImage(file, type) {
+  // Photos are scaled down and saved as WebP (much smaller); browsers that can't write WebP fall back to JPEG/PNG.
+  function resizeImage(file, fallbackType) {
     return new Promise(function (resolve, reject) {
       var img = new Image();
       img.onload = function () {
-        var max = 1200, s = Math.min(1, max / Math.max(img.width, img.height));
+        var max = 1600, s = Math.min(1, max / Math.max(img.width, img.height));
         var c = document.createElement("canvas");
         c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
         c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
         URL.revokeObjectURL(img.src);
-        c.toBlob(function (b) { b ? resolve(b) : reject(new Error("Conversie eșuată")); }, type, 0.85);
+        c.toBlob(function (b) {
+          if (b && b.type === "image/webp") return resolve(b);
+          c.toBlob(function (b2) { b2 ? resolve(b2) : reject(new Error("Conversie eșuată")); }, fallbackType, 0.85);
+        }, "image/webp", 0.82);
       };
       img.onerror = function () { reject(new Error("Imagine invalidă")); };
       img.src = URL.createObjectURL(file);
@@ -206,13 +225,14 @@
     var isImg = /^image\//.test(file.type) && file.type !== "image/svg+xml" && file.type !== "image/gif";
     var base = file.name.replace(/\.[^.]+$/, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "fisier";
     var keepAlpha = /^image\/(png|webp)$/.test(file.type);
-    var outType = keepAlpha ? "image/png" : "image/jpeg";
-    var ext = isImg ? (keepAlpha ? "png" : "jpg") : (file.name.split(".").pop() || "bin").toLowerCase();
-    var path = UPLOAD_DIR + "/" + Date.now() + "-" + base + "." + ext;
-    return (isImg ? resizeImage(file, outType) : Promise.resolve(file))
-      .then(function (blob) { return blob.arrayBuffer(); })
-      .then(function (buf) { return putFile(path, bytesToB64(new Uint8Array(buf)), "Încărcare " + path); })
-      .then(function () { return path; });
+    var EXT = { "image/webp": "webp", "image/png": "png", "image/jpeg": "jpg" };
+    return (isImg ? resizeImage(file, keepAlpha ? "image/png" : "image/jpeg") : Promise.resolve(file)).then(function (blob) {
+      var ext = isImg ? (EXT[blob.type] || "jpg") : (file.name.split(".").pop() || "bin").toLowerCase().replace(/[^a-z0-9]/g, "");
+      var path = UPLOAD_DIR + "/" + Date.now() + "-" + base + "." + ext;
+      return blob.arrayBuffer()
+        .then(function (buf) { return putFile(path, bytesToB64(new Uint8Array(buf)), "Încărcare " + path); })
+        .then(function () { return path; });
+    });
   }
   function previewSrc(p) { return /^(https?:)?\/\//.test(p) || p.charAt(0) === "/" ? p : "../" + p; }
 
@@ -359,16 +379,29 @@
   $("#loginForm").addEventListener("submit", function (e) {
     e.preventDefault();
     cfg.token = $("#token").value.trim();
+    remember = e.target.querySelector(".rememberBox").checked; cfg.at = Date.now();
     cfg.owner = $("#owner").value.trim() || DEFAULTS.owner;
     cfg.repo = $("#repo").value.trim() || DEFAULTS.repo;
     cfg.branch = $("#branch").value.trim() || DEFAULTS.branch;
     $("#loginError").textContent = "";
     load().then(saveCfg).catch(function (err) { $("#loginError").textContent = errMsg(err); });
   });
+  function logout(msg) {
+    delete cfg.token; delete cfg.at; remember = false; saveCfg();
+    data = null; dirty = false; $("#token").value = ""; $("#who").textContent = ""; $("#form").innerHTML = "";
+    showLogin();
+    if (msg) $(authBlob ? "#passError" : "#loginError").textContent = msg;
+  }
   $("#logout").addEventListener("click", function () {
     if (dirty && !confirm("Ai modificări nesalvate. Ieși oricum?")) return;
-    delete cfg.token; saveCfg(); data = null; $("#token").value = ""; $("#who").textContent = ""; showLogin();
+    logout();
   });
+  // without "remember me", the admin locks itself after a while with no activity (never while there are unsaved edits)
+  var lastActive = Date.now();
+  ["pointerdown", "keydown", "scroll"].forEach(function (ev) { addEventListener(ev, function () { lastActive = Date.now(); }, { passive: true, capture: true }); });
+  setInterval(function () {
+    if (cfg.token && data && !remember && !dirty && Date.now() - lastActive > IDLE_MINUTES * 6e4) logout("Te-am deconectat după " + IDLE_MINUTES + " de minute fără activitate.");
+  }, 30000);
   $("#save").addEventListener("click", save);
   $("#reload").addEventListener("click", function () {
     if (dirty && !confirm("Renunți la modificările nesalvate?")) return;
@@ -394,6 +427,7 @@
     decryptAuth(authBlob, $("#user").value, $("#pass").value)
       .then(function (p) {
         cfg.token = p.token; cfg.owner = p.owner || cfg.owner; cfg.repo = p.repo || cfg.repo; cfg.branch = p.branch || cfg.branch;
+        remember = e.target.querySelector(".rememberBox").checked; cfg.at = Date.now();
         return load().then(saveCfg).catch(function (err) { $("#passError").textContent = errMsg(err); });
       }, function (err) {
         $("#passError").textContent = err && err.message === NO_CRYPTO_MSG ? NO_CRYPTO_MSG : "Utilizator sau parolă greșite.";
@@ -401,10 +435,31 @@
       .then(function () { btn.disabled = false; btn.textContent = "Intră"; $("#pass").value = ""; });
   });
 
+  // rough strength estimate: the encrypted token is public, so only a long, non-obvious password protects it
+  function strength(pw) {
+    var kinds = [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].filter(function (r) { return r.test(pw); }).length;
+    var uniq = Object.keys(pw.split("").reduce(function (a, ch) { a[ch] = 1; return a; }, {})).length;
+    var weak = /^(.)\1+$/.test(pw) || /(0123|1234|2345|3456|4567|5678|6789|abcd|qwer|asdf|parola|password|admin|husanu|daniel)/i.test(pw);
+    var score = 0;
+    if (pw.length >= 14 && uniq >= 7) score = 2;
+    if (pw.length >= 14 && uniq >= 9 && (kinds >= 3 || pw.length >= 20)) score = 3;
+    if (pw.length >= 18 && uniq >= 11 && (kinds >= 3 || pw.length >= 26)) score = 4;
+    if (weak) score = Math.min(score, 1);
+    if (pw.length && pw.length < 14) score = 1;
+    return { score: score, label: ["", "Prea slabă", "Acceptabilă", "Bună", "Foarte bună"][score] };
+  }
+  $("#newPass").addEventListener("input", function () {
+    var st = strength($("#newPass").value), m = $("#pwMeter");
+    m.setAttribute("data-score", st.score); m.querySelector("span").textContent = st.label;
+    $("#credMsg").textContent = "";
+  });
+
   $("#credForm").addEventListener("submit", function (e) {
     e.preventDefault();
     var msg = $("#credMsg"), user = $("#newUser").value, pass = $("#newPass").value;
     if (pass !== $("#newPass2").value) { msg.textContent = "Parolele nu coincid."; return; }
+    if (pass.length < 14) { msg.textContent = "Parola trebuie să aibă cel puțin 14 caractere."; return; }
+    if (strength(pass).score < 2) { msg.textContent = "Parola e prea ușor de ghicit. Alege una mai lungă sau mai variată."; return; }
     msg.textContent = "Se criptează și se salvează…";
     encryptAuth(user, pass, { token: cfg.token, owner: cfg.owner, repo: cfg.repo, branch: cfg.branch })
       .then(function (blob) {
@@ -415,7 +470,7 @@
       })
       .then(function () {
         msg.textContent = "Salvat ✓ De acum poți intra cu utilizator și parolă (activ în ~1 minut).";
-        e.target.reset();
+        e.target.reset(); $("#pwMeter").setAttribute("data-score", 0); $("#pwMeter").querySelector("span").textContent = "";
       })
       .catch(function (err) { msg.textContent = "Eroare: " + errMsg(err); });
   });

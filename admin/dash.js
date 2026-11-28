@@ -65,7 +65,8 @@
       '<div class="card dash-card"><h2>Linkurile tale</h2><p class="muted small">Fiecare link numără separat vizitele, ca să vezi de unde vin oamenii.</p><ul class="dash-links">' +
         LINKS.map(function (l) {
           return '<li><div><b>' + l.name + '</b><small>' + SITE.replace("https://", "") + l.path + ' · ' + l.hint + '</small></div>' +
-            '<button type="button" class="btn small-btn" data-copy="' + SITE + l.path + '">Copiază</button></li>';
+            '<span class="dash-linkbtns"><button type="button" class="btn small-btn" data-qr="' + SITE + l.path + '">QR</button>' +
+            '<button type="button" class="btn small-btn" data-copy="' + SITE + l.path + '">Copiază</button></span></li>';
         }).join("") + '</ul></div>' +
 
       '<div class="card dash-card"><h2>Ce ai pe site</h2><div class="dash-tiles">' + tiles.map(function (t) {
@@ -77,6 +78,7 @@
 
     root.onclick = function (ev) {
       var e = ev.target.closest("[data-edit]"); if (e) return edit(e.getAttribute("data-edit"));
+      var q = ev.target.closest("[data-qr]"); if (q) return showQR(q.getAttribute("data-qr"));
       var c = ev.target.closest("[data-copy]");
       if (c) {
         var text = c.getAttribute("data-copy");
@@ -101,6 +103,20 @@
       if (on) { store("gc-count-me", null); store("skipgc", "t"); } else { store("gc-count-me", "1"); store("skipgc", null); }
       meToggle();
     };
+  }
+
+  // QR code for any of the links (the library is loaded only when needed)
+  function showQR(url) {
+    (window.qrcode ? Promise.resolve() : new Promise(function (ok, no) {
+      var sc = document.createElement("script"); sc.src = "../site/qr.js"; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc);
+    })).then(function () {
+      var q = window.qrcode(0, "M"); q.addData(url); q.make();
+      var el = document.createElement("div"); el.className = "qrv";
+      el.innerHTML = '<div class="qrv-card">' + q.createSvgTag({ cellSize: 8, margin: 2, scalable: true }) + "<p>" + esc(url.replace(/^https?:\/\//, "")) +
+        '</p><small>Apasă lung pe cod ca să-l salvezi, sau fă o captură de ecran.</small><button class="btn" type="button">Închide</button></div>';
+      document.body.appendChild(el);
+      el.addEventListener("click", function (ev) { if (!ev.target.closest("svg")) el.remove(); });
+    }).catch(function () {});
   }
 
   /* ---------- statistics ---------- */
