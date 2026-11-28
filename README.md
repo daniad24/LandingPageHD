@@ -2,7 +2,7 @@
 Landing Page pentru HusanuDaniel.ro – carte de vizită, CV și proiecte.
 
 ## Structură
-- `index.html` + `site/` – site-ul (design „Bento”, static, fără build).
+- `index.html` + `site/` – site-ul (design „Bento”, static, fără build). Fonturile (`site/fonts/`) și biblioteca de coduri QR (`site/qr.js`, qrcode-generator, MIT) sunt găzduite local.
 - `content.json` – **tot conținutul** (profil, experiență, competențe, proiecte, recomandări…); `content.en.json` – textele în engleză.
 - `admin/` – pagină de editare optimizată pentru telefon.
 - `assets/` – imagini; fișierele încărcate din admin ajung în `assets/uploads/`. CV-urile PDF sunt în `assets/cv/` (`node tools/build-cv.js`).
@@ -44,3 +44,12 @@ Branch-ul editat implicit este `main` (se poate schimba la „Setări avansate�
 python3 -m http.server 8000
 # http://localhost:8000
 ```
+
+## Securitate
+- Paginile au o politică CSP (în `<meta>`): rulează doar scripturi de pe site și scriptul GoatCounter. Nu adăuga scripturi inline; pune codul în `site/*.js`.
+- Admin: tokenul GitHub stă doar în tabul curent (sessionStorage). Cu „Ține-mă minte pe acest dispozitiv” rămâne în browser cel mult 30 de zile. Fără bifă, adminul se blochează după 30 de minute fără activitate.
+- Parola de admin: minimum 14 caractere. `admin/auth.json` e public, deci parola e singura protecție a tokenului.
+- Tokenul GitHub: fine-grained, doar acest repo, doar „Contents: Read and write”, cu dată de expirare.
+
+## CV-uri PDF
+`.github/workflows/cv.yml` regenerează PDF-urile la fiecare schimbare a conținutului. Manual: `node tools/build-cv.js` (cu un server static pe portul 8765).

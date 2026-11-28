@@ -187,15 +187,15 @@
     var imgs = [C.asset(pr.image)].concat(C.list(pr.gallery).map(C.asset)).filter(Boolean);
     if (!imgs.length && C.shot(pr.link)) imgs.push(C.shot(pr.link));
     return '<div class="xv-hero"><span class="ph">' + e(C.initials(pr.title)) + "</span>" +
-      (imgs[0] ? '<img src="' + e(imgs[0]) + '" alt="" onerror="this.remove()" style="position:relative">' : "") + "</div>" +
-      (imgs.length > 1 ? '<div class="xv-gal">' + imgs.slice(1).map(function (s) { return '<img src="' + e(s) + '" alt="" loading="lazy" onerror="this.remove()">'; }).join("") + "</div>" : "") +
+      (imgs[0] ? '<img src="' + e(imgs[0]) + '" alt="" data-rm style="position:relative">' : "") + "</div>" +
+      (imgs.length > 1 ? '<div class="xv-gal">' + imgs.slice(1).map(function (s) { return '<img src="' + e(s) + '" alt="" loading="lazy" data-rm>'; }).join("") + "</div>" : "") +
       '<div class="xv-body"><div class="kicker">' + G.L("projects") + (pr.link ? " · " + e(host(pr.link)) : "") + "</div>" +
       "<h2>" + e(pr.title) + "</h2>" + chips(pr.tags) + C.paragraphs(pr.details || pr.description) +
       (pr.link ? '<a class="btn accent" href="' + e(C.safeUrl(pr.link)) + '" target="_blank" rel="noopener">' + G.L("open") + " " + I.arrow + "</a>" : "") + "</div>";
   }
   function xpPage(x, kicker) {
     var d = C.lines(x.description);
-    return '<div class="xv-body" style="padding-top:calc(30px + env(safe-area-inset-top))"><div class="kicker"><span class="lg"><img src="' + e(C.logo(x)) + '" alt="" onerror="this.remove()"><em>' + e(C.initials(x.company)) + "</em></span>" +
+    return '<div class="xv-body" style="padding-top:calc(30px + env(safe-area-inset-top))"><div class="kicker"><span class="lg"><img src="' + e(C.logo(x)) + '" alt="" data-rm><em>' + e(C.initials(x.company)) + "</em></span>" +
       e(kicker) + "</div><h2>" + e(x.role) + "</h2><p><b style=\"color:var(--text)\">" + e(x.company) + "</b> · " + e(x.period) + "</p>" +
       (d.length ? "<ul>" + d.map(function (l) { return "<li>" + e(l) + "</li>"; }).join("") + "</ul>" : "") +
       (x.domain ? '<a class="btn" href="https://' + e(host(x.domain)) + '" target="_blank" rel="noopener">' + I.globe + G.L("website") + "</a>" : "") + "</div>";

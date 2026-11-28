@@ -12,7 +12,7 @@
       bubHint: "Trage de bule sau atinge una ✦", introHint: "Atinge pentru a intra", project: "Proiectul", details: "Detalii",
       quotes: "Recomandări", formTitle: "Sau lasă-mi un mesaj", fName: "Numele tău", fEmail: "Emailul tău", fMsg: "Mesajul",
       fSend: "Trimite mesajul", fSending: "Se trimite…", fOk: "Mesaj trimis ✓ Îți răspund curând.", fErr: "Nu s-a putut trimite. Scrie-mi direct pe email.",
-      cardSave: "Salvează contactul", cardMore: "Vezi CV-ul complet", cardHi: "Mă bucur că ne-am cunoscut 👋" },
+      cardSave: "Salvează contactul", cardMore: "Vezi CV-ul complet", cardHi: "Mă bucur că ne-am cunoscut 👋", qrShow: "Arată codul QR", qrHint: "Scanează ca să deschizi pagina mea" },
     en: { write: "Email me", call: "Call", share: "Share", save: "Save contact", cv: "Download CV", now: "Now", about: "About",
       skills: "Skills", projects: "Projects", xp: "Experience & education", xpShort: "Experience", contact: "Contact",
       contactTitle: "Let’s stay in touch.", profile: "Profile", open: "Open website", saved: "Contact saved ✓", copied: "Link copied ✓",
@@ -21,7 +21,7 @@
       bubHint: "Drag the bubbles or tap one ✦", introHint: "Tap to enter", project: "Project", details: "Details",
       quotes: "Recommendations", formTitle: "Or leave me a message", fName: "Your name", fEmail: "Your email", fMsg: "Message",
       fSend: "Send message", fSending: "Sending…", fOk: "Message sent ✓ I’ll get back to you soon.", fErr: "Couldn’t send it. Please email me directly.",
-      cardSave: "Save contact", cardMore: "See the full CV", cardHi: "Nice to meet you 👋" }
+      cardSave: "Save contact", cardMore: "See the full CV", cardHi: "Nice to meet you 👋", qrShow: "Show QR code", qrHint: "Scan to open my page" }
   };
   var lang = "ro";
   function L(k) { return (DICT[lang] && DICT[lang][k]) || DICT.ro[k] || k; }
@@ -48,7 +48,7 @@
     t.now = function (cls) {
       var n = C.list(c.experience)[0]; if (!n) return "";
       return '<section class="glass t now ' + (cls || "") + '" data-in><p class="label"><b></b>' + L("now") + '</p><h3>' + e(n.role) + '</h3>' +
-        '<div class="co"><span class="lg"><img src="' + e(C.logo(n)) + '" alt="" onerror="this.remove()"><em>' + e(C.initials(n.company)) + '</em></span>' +
+        '<div class="co"><span class="lg"><img src="' + e(C.logo(n)) + '" alt="" data-rm><em>' + e(C.initials(n.company)) + '</em></span>' +
         '<div><b>' + e(n.company) + '</b><small>' + e(n.period) + '</small></div></div></section>';
     };
     t.stat = function (i, cls) {
@@ -74,7 +74,7 @@
       var pr = C.list(c.projects)[i]; if (!pr) return "";
       var img = C.cover(pr);
       return '<section class="glass proj press ' + (cls || "") + '" data-in data-p="' + i + '"><span class="go">' + I.arrow + '</span>' +
-        '<div class="img"><b>' + e(C.initials(pr.title)) + '</b>' + (img ? '<img src="' + e(img) + '" alt="" loading="lazy" decoding="async" onerror="this.remove()">' : "") + '</div>' +
+        '<div class="img"><b>' + e(C.initials(pr.title)) + '</b>' + (img ? '<img src="' + e(img) + '" alt="" loading="lazy" decoding="async" data-rm>' : "") + '</div>' +
         '<div class="body"><h3>' + e(pr.title) + '</h3><p>' + e(pr.description) + '</p><div class="chips">' +
         C.list(pr.tags).map(function (x) { return "<span>" + e(x) + "</span>"; }).join("") + '</div></div></section>';
     };
@@ -83,7 +83,7 @@
       var xs = C.list(c.experience).concat(C.list(c.education).map(function (d) { return { role: d.title, company: d.institution, period: d.period, domain: d.domain, logo: d.logo }; }));
       return '<section class="glass t xp ' + (cls || "") + '" id="experienta" data-in><p class="label"><b></b>' + L("xp") + '</p><ol>' + xs.map(function (x) {
         var d = C.lines(x.description);
-        return '<li><span class="lg"><img src="' + e(C.logo(x)) + '" alt="" onerror="this.remove()"><em>' + e(C.initials(x.company)) + '</em></span><div>' +
+        return '<li><span class="lg"><img src="' + e(C.logo(x)) + '" alt="" data-rm><em>' + e(C.initials(x.company)) + '</em></span><div>' +
           '<h4>' + e(x.role) + '</h4><div class="meta">' + e(x.company) + ' · ' + e(x.period) + '</div>' +
           (d.length ? '<ul>' + d.map(function (l) { return "<li>" + e(l) + "</li>"; }).join("") + '</ul>' : "") + '</div></li>';
       }).join("") + '</ol></section>';
@@ -110,7 +110,10 @@
         '<svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v3M12 19.5v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M1.5 12h3M19.5 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>' +
         '</button></div></header>';
     };
-    t.foot = function (name) { return '<footer class="foot"><span>© ' + new Date().getFullYear() + ' ' + e(p.name) + '</span><span>' + e(name) + '</span></footer>'; };
+    t.foot = function (name) {
+      return '<footer class="foot"><span>© ' + new Date().getFullYear() + ' ' + e(p.name) + '</span><span>' + e(name) + '</span>' +
+        '<button class="foot-qr" type="button" data-act="qr">' + L("qrShow") + '</button></footer>';
+    };
     return t;
   }
 
@@ -167,7 +170,7 @@
       var pr = getC().projects[i];
       var imgs = [C.asset(pr.image)].concat(C.list(pr.gallery).map(C.asset)).filter(Boolean);
       if (!imgs.length && C.shot(pr.link)) imgs.push(C.shot(pr.link));
-      body.innerHTML = (imgs.length ? '<div class="gal">' + imgs.map(function (s) { return '<img src="' + e(s) + '" alt="" onerror="this.remove()">'; }).join("") + '</div>' : "") +
+      body.innerHTML = (imgs.length ? '<div class="gal">' + imgs.map(function (s) { return '<img src="' + e(s) + '" alt="" data-rm>'; }).join("") + '</div>' : "") +
         '<h3>' + e(pr.title) + '</h3><div class="chips">' + C.list(pr.tags).map(function (x) { return "<span>" + e(x) + "</span>"; }).join("") + '</div>' +
         C.paragraphs(pr.details || pr.description) +
         (pr.link ? '<a class="btn accent" href="' + e(C.safeUrl(pr.link)) + '" target="_blank" rel="noopener">' + L("open") + ' ' + I.arrow + '</a>' : "");
@@ -191,6 +194,7 @@
         var act = a.getAttribute("data-act");
         if (act === "share") C.share(p);
         else if (act === "theme") toggleTheme();
+        else if (act === "qr") { if (window.MORE) window.MORE.showQR(); }
         else if (act === "lang") { if (window.GLASS.onLang) window.GLASS.onLang(lang === "ro" ? "en" : "ro"); }
         else { C.vcard(p); C.toast(L("saved")); if (window.GLASS.onSave) window.GLASS.onSave(a); }
         return;

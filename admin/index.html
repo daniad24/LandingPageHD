@@ -3,12 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://*.goatcounter.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex, nofollow">
   <title>Editare site</title>
-  <link rel="icon" href="../assets/avatar.svg">
+  <link rel="icon" type="image/png" href="../assets/favicon.png">
   <meta name="theme-color" content="#efe9e1">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <script>(function(){var t=null;try{t=localStorage.getItem("theme")}catch(e){}if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})()</script>
+  <link rel="stylesheet" href="../site/fonts.css">
+  <script src="../site/theme.js"></script>
   <link rel="stylesheet" href="../site/glass.css">
   <link rel="stylesheet" href="admin.css">
 </head>
@@ -37,6 +39,7 @@
         <label>Parolă
           <input type="password" id="pass" autocomplete="current-password" required>
         </label>
+        <label class="check remember"><input type="checkbox" class="rememberBox"><span>Ține-mă minte pe acest dispozitiv <small>(bifează doar pe telefonul sau calculatorul tău)</small></span></label>
         <button class="btn primary wide" type="submit">Intră</button>
         <p class="error" id="passError"></p>
         <p class="small"><a href="#" id="useToken">Intră cu token GitHub</a></p>
@@ -52,6 +55,7 @@
           <label>Repo <input id="repo"></label>
           <label>Branch <input id="branch"></label>
         </details>
+        <label class="check remember"><input type="checkbox" class="rememberBox"><span>Ține-mă minte pe acest dispozitiv <small>(bifează doar pe telefonul sau calculatorul tău)</small></span></label>
         <button class="btn primary wide" type="submit">Intră</button>
         <p class="error" id="loginError"></p>
       </form>
@@ -78,10 +82,11 @@
       <div id="tab-account" class="tabpanel" hidden>
       <details class="card group" open>
         <summary>Utilizator și parolă</summary>
-        <p class="muted small">Setează un utilizator și o parolă ca să intri fără token. Tokenul curent se salvează criptat în repo (<code>admin/auth.json</code>) și poate fi deblocat doar cu aceste date. Folosește o parolă lungă, pe care n-o mai folosești în altă parte.</p>
+        <p class="muted small">Setează un utilizator și o parolă ca să intri fără token. Tokenul curent se salvează criptat în repo (<code>admin/auth.json</code>) și poate fi deblocat doar cu aceste date. Folosește o parolă lungă, pe care n-o mai folosești în altă parte: cel mai simplu, 4–5 cuvinte la întâmplare sau una generată de managerul de parole al telefonului.</p>
         <form id="credForm">
           <label>Utilizator <input id="newUser" autocomplete="username" autocapitalize="none" required></label>
-          <label>Parolă nouă <input type="password" id="newPass" autocomplete="new-password" minlength="8" required></label>
+          <label>Parolă nouă (minimum 14 caractere) <input type="password" id="newPass" autocomplete="new-password" minlength="14" required></label>
+          <div class="pw-meter" id="pwMeter" aria-live="polite"><i></i><span></span></div>
           <label>Repetă parola <input type="password" id="newPass2" autocomplete="new-password" required></label>
           <button class="btn primary wide" type="submit">Salvează datele de login</button>
           <p class="small" id="credMsg"></p>
