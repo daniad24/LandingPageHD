@@ -70,3 +70,14 @@ html.cm-on { overflow: hidden; }
   .quotes { padding: 18px 0; } .quotes .label { padding: 0 18px; } .q-track { padding: 2px 18px 4px; scroll-padding: 0 18px; }
 }
 @media (prefers-reduced-motion: reduce) { .cm-more span { animation: none; } }
+
+/* ---------- QR code overlay ---------- */
+.qrv { position: fixed; inset: 0; z-index: 120; display: grid; place-items: center; padding: 20px; background: rgba(15, 12, 10, .55); opacity: 0; transition: opacity .3s var(--out); }
+.qrv.in { opacity: 1; }
+.qrv-card { width: min(100%, 360px); padding: 22px; border-radius: 30px; background: #fff; color: #1a1714; text-align: center; transform: scale(.94); transition: transform .45s var(--spring); box-shadow: 0 30px 80px -20px rgba(0, 0, 0, .5); }
+.qrv.in .qrv-card { transform: none; }
+.qrv-card svg { width: 100%; height: auto; display: block; border-radius: 12px; }
+.qrv-card p { margin: 14px 0 2px; font-weight: 700; font-size: 16px; }
+.qrv-card small { display: block; color: #6f6861; margin-bottom: 14px; }
+.qrv-card .btn { background: #f1ece6; color: #1a1714; box-shadow: none; }
+button.cm-soc { border: 0; cursor: pointer; padding: 0; }

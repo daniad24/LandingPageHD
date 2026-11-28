@@ -79,6 +79,31 @@
     else if (/^https?:/.test(h) && a.closest(".xv")) track("proiect-" + h.replace(/^https?:\/\//, "").replace(/\/.*$/, ""));
   }, true);
 
+  /* ---------- QR code of the site, full screen (for showing your phone to someone) ---------- */
+  var QR_ICON = '<svg viewBox="0 0 24 24"><path d="M3 3h8v8H3zm2 2v4h4V5zm8-2h8v8h-8zm2 2v4h4V5zM3 13h8v8H3zm2 2v4h4v-4zm8-2h3v3h-3zm5 0h3v3h-3zm-5 5h3v3h-3zm5 0h3v3h-3zm-2.5-2.5h2v2h-2z"/></svg>';
+  function loadQR() {
+    if (window.qrcode) return Promise.resolve();
+    return new Promise(function (ok, no) {
+      var s = document.createElement("script"); s.src = C.base + "site/qr.js"; s.onload = ok; s.onerror = no; document.head.appendChild(s);
+    });
+  }
+  function showQR(url) {
+    url = url || "https://husanudaniel.ro/qr";
+    loadQR().then(function () {
+      var q = window.qrcode(0, "M"); q.addData(url); q.make();
+      var el = document.createElement("div");
+      el.className = "qrv"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", L("qrShow"));
+      el.innerHTML = '<div class="qrv-card">' + q.createSvgTag({ cellSize: 8, margin: 2, scalable: true }) +
+        "<p>" + e(L("qrHint")) + "</p><small>" + e(url.replace(/^https?:\/\//, "")) + '</small><button class="btn" type="button">' + e(L("close")) + "</button></div>";
+      document.body.appendChild(el);
+      requestAnimationFrame(function () { el.classList.add("in"); });
+      function close() { el.classList.remove("in"); removeEventListener("keydown", key); setTimeout(function () { el.remove(); }, 300); }
+      function key(ev) { if (ev.key === "Escape") close(); }
+      el.addEventListener("click", close); addEventListener("keydown", key);
+      track("qr-afisat");
+    }).catch(function () {});
+  }
+
   /* ---------- 1. Business-card mode (the NFC ring opens /inel) ---------- */
   function card(c) {
     var p = c.profile || {}, tel = C.tel(p), wa = C.wa(p);
@@ -98,7 +123,7 @@
         (p.email ? '<a class="btn" href="mailto:' + e(p.email) + '">' + I.mail + "Email</a>" : "") +
         '<button class="btn" data-act="share">' + I.share + L("share") + "</button>" +
       "</div>" +
-      (socials ? '<div class="cm-socs">' + socials + "</div>" : "") +
+      '<div class="cm-socs">' + socials + '<button class="cm-soc" type="button" data-act="qr" aria-label="' + e(L("qrShow")) + '">' + QR_ICON + "</button></div>" +
       '<button class="cm-more" type="button">' + L("cardMore") + ' <span aria-hidden="true">↓</span></button>' +
       "</div>";
     document.body.appendChild(el);
@@ -110,6 +135,7 @@
         var act = a.getAttribute("data-act"), prof = (G.current && G.current().profile) || p;
         if (act === "vcf") { C.vcard(prof); C.toast(L("saved")); if (G.onSave) G.onSave(a); }
         else if (act === "share") C.share(prof);
+        else if (act === "qr") showQR();
         return;
       }
       if (ev.target.closest(".cm-more")) close();
@@ -171,5 +197,5 @@
     });
   }
 
-  window.MORE = { cardMode: cardMode, source: source, card: card, quotes: quotes, form: form, wireForm: wireForm, stats: stats, track: track };
+  window.MORE = { showQR: showQR, qrIcon: QR_ICON, cardMode: cardMode, source: source, card: card, quotes: quotes, form: form, wireForm: wireForm, stats: stats, track: track };
 })();
