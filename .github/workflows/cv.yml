@@ -1,0 +1,39 @@
+# Rebuilds the two CV PDFs whenever the content (or the CV template) changes, so they never fall behind the site.
+name: Build CV PDFs
+on:
+  push:
+    branches: [main]
+    paths: ["content.json", "content.en.json", "designs/cv/**", "site/shared.js", "tools/build-cv.js"]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: cv
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Build PDFs
+        run: |
+          python3 -m http.server 8765 >/dev/null 2>&1 &
+          sleep 2
+          node tools/build-cv.js
+      - name: Commit if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/cv
+          if git diff --cached --quiet; then echo "No change"; exit 0; fi
+          git commit -m "Regenerare CV PDF după actualizarea conținutului"
+          git pull --rebase origin main
+          git push origin HEAD:main

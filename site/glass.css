@@ -211,3 +211,5 @@ svg { width: 18px; height: 18px; fill: currentColor; flex-shrink: 0; }
 
 /* theme switch crossfade (View Transitions: a compositor-only snapshot fade) */
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .45s; animation-timing-function: cubic-bezier(.22, 1, .36, 1); }
+.foot { flex-wrap: wrap; row-gap: 8px; }
+.foot-qr { border: 0; background: none; padding: 0; font: inherit; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }

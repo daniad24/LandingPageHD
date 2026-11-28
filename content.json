@@ -15,7 +15,7 @@
   "social": [
     {
       "label": "Instagram",
-      "url": "https://www.instagram.com/danielhusanuu?stkn=MTdkeWRzZ2tibmptNw%3D%3D&utm_source=qr"
+      "url": "https://www.instagram.com/danielhusanuu"
     },
     {
       "label": "LinkedIn",
@@ -106,7 +106,7 @@
         "Dezvoltare"
       ],
       "link": "https://etaprocleaning.vercel.app",
-      "image": "assets/uploads/1792232724737-etaprocleaning1600-1000-1x.png",
+      "image": "assets/uploads/1792232724737-etaprocleaning1600-1000-1x.webp",
       "gallery": [],
       "hidden": false
     },
@@ -120,7 +120,7 @@
         "Cerere online"
       ],
       "link": "https://sanitas.husanudaniel.ro",
-      "image": "assets/uploads/1792232812369-sanitas-16x10.png",
+      "image": "assets/uploads/1792232812369-sanitas-16x10.webp",
       "gallery": [],
       "hidden": true
     },
@@ -133,7 +133,7 @@
         "Dezvoltare"
       ],
       "link": "https://stetoapp.vercel.app",
-      "image": "assets/uploads/1792174008220-img-9203.png",
+      "image": "assets/uploads/1792174008220-img-9203.webp",
       "gallery": [],
       "hidden": false
     }
