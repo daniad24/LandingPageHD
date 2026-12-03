@@ -17,6 +17,7 @@
     projects: "Proiecte", tags: "Etichete", link: "Link", image: "Imagine",
     footer: "Text subsol", logo: "Logo (opțional, încarcă o imagine)", details: "Descriere completă (apare la „Detalii”)", gallery: "Galerie capturi (apar la „Detalii”)", domain: "Site-ul firmei (pentru logo automat)",
     hidden: "Ascuns de pe site (nu se afișează, dar rămâne salvat)",
+    featured: "În față: caruselul se deschide centrat pe acest proiect și nu se mai rotește singur",
     testimonials: "Recomandări (citate de la clienți / colegi)", quote: "Citat",
     analytics: "Statistici vizitatori", goatcounter: "Cod GoatCounter (ex. husanudaniel; gol = oprit)",
     formEmail: "Email pentru formularul de contact (gol = emailul de mai sus)"
@@ -27,7 +28,7 @@
     experience: { role: "", company: "", period: "", description: "", domain: "", logo: "" },
     education: { title: "", institution: "", period: "", domain: "", logo: "" },
     skills: { group: "", items: [] },
-    projects: { title: "", description: "", details: "", tags: [], link: "", image: "", gallery: [], hidden: false },
+    projects: { title: "", description: "", details: "", tags: [], link: "", image: "", gallery: [], hidden: false, featured: false },
     testimonials: { quote: "", name: "", role: "", company: "", photo: "" },
     items: "", tags: "", gallery: ""
   };

@@ -106,7 +106,9 @@
   function mountCoverflow(sig, wow, projects) {
     var stage = document.getElementById("cfStage");
     if (!stage) return;
-    var items = [].slice.call(stage.children), n = items.length, cur = 0, drag = 0, loop = n >= 3;
+    var items = [].slice.call(stage.children), n = items.length, drag = 0, loop = n >= 3;
+    // the carousel opens centered on the project marked "featured" (if there is one)
+    var cur = Math.max(0, projects.findIndex(function (pr) { return pr.featured === true; }));
     var cdots = [].slice.call(document.getElementById("cfDots").children), count = document.getElementById("cfCount"), last = null;
     function off(i) {
       var d = i - cur;
@@ -162,7 +164,8 @@
 
     // gentle autoplay until the visitor touches the carousel
     function stopAuto() { clearInterval(auto); auto = null; }
-    if (n > 1 && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    // a featured project stays in the middle: no automatic rotation then
+    if (n > 1 && !projects.some(function (pr) { return pr.featured === true; }) && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
       var seen = new IntersectionObserver(function (en) {
         en.forEach(function (x) {
           if (x.isIntersecting && auto === undefined) auto = setInterval(function () { if (!document.hidden) go(loop ? cur + 1 : (cur + 1) % n); }, 4500);
