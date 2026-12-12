@@ -159,6 +159,29 @@
       "gallery": [],
       "hidden": false,
       "featured": false
+    },
+    {
+      "title": "Garaj",
+      "description": "Aplicație de telefon care ține toată viața mașinii într-un singur loc: acte, service, daune, alimentări și costuri, cu mașina în 3D.",
+      "details": "Actele mașinii, facturile de service și pozele cu daune ajung de obicei împrăștiate prin telefon, email și torpedo. Garaj le adună într-o singură aplicație care se instalează pe ecranul telefonului și anunță din timp când expiră ITP-ul, RCA-ul sau rovinieta și când urmează revizia.\n\nPe ecranul principal mașina apare în 3D, în culoarea ei reală, cu daunele nereparate marcate direct pe caroserie. Fiecare daună are istoricul ei: ce s-a lovit, cine a plătit, unde s-a reparat și poze din telefon. Aplicația ține și cartea de service, fișa tehnică, alimentările și nivelul din rezervor (cu autonomia estimată) și calculează cât costă mașina pe lună și pe an.\n\nMerge pentru mai multe mașini („Garajul meu”), are temă închisă și deschisă și funcționează și fără semnal. Construită de la zero: React și Three.js pe telefon, PHP și MySQL pe server. E o aplicație privată; capturile sunt cu date demo. Model 3D: Ddiaz Design, licență CC BY-NC-SA 4.0.",
+      "tags": [
+        "Aplicație web (PWA)",
+        "Mobil",
+        "3D / Three.js"
+      ],
+      "link": "",
+      "image": "assets/uploads/garaj-cover-dark.webp",
+      "gallery": [
+        "assets/uploads/garaj-cover-light.webp",
+        "assets/uploads/garaj-01-acasa-3d.webp",
+        "assets/uploads/garaj-02-daune.webp",
+        "assets/uploads/garaj-03-documente.webp",
+        "assets/uploads/garaj-05-combustibil.webp",
+        "assets/uploads/garaj-06-costuri.webp",
+        "assets/uploads/garaj-07-garajul-meu.webp"
+      ],
+      "hidden": false,
+      "featured": false
     }
   ],
   "testimonials": [],
