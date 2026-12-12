@@ -112,16 +112,23 @@
       "featured": false
     },
     {
-      "title": "Spitale",
-      "description": "Proiect nou. Detalii în curând.",
-      "details": "",
+      "title": "Monitor spitale",
+      "description": "Spitalele publice din București, pe înțelesul oricui: bugetul, personalul, achizițiile, licitațiile și procesele, din surse publice, la un loc.",
+      "details": "Banii și datele unui spital sunt publice, dar împrăștiate pe zeci de site-uri: execuția bugetară la Ministerul Finanțelor, personalul la Ministerul Sănătății, contractul cu Casa de Asigurări, achizițiile în SEAP, procesele pe portalul instanțelor, concursurile pe site-ul fiecărui spital. Multe sunt PDF-uri sau fișiere Excel greu de citit.\n\nMonitor spitale le adună pentru cele 22 de unități din București și le arată simplu, pe telefon: cât are spitalul de cheltuit și cât a cheltuit, cât merge pe personal, câte posturi sunt ocupate și vacante, ce achiziții și licitații are, ce procese are în instanță.\n\nE făcută pentru sindicat, nu pentru specialiști: cifre mari și clare, comparație între spitale și un raport PDF pentru ședințe sau negocieri. Datele se actualizează automat în fiecare noapte. Nicio cifră nu e ghicită: dacă o dată lipsește, aplicația scrie „nu avem încă datele”.",
       "tags": [
         "Aplicație web",
-        "Dezvoltare"
+        "Date publice",
+        "Raport PDF"
       ],
       "link": "https://spitale.husanudaniel.ro",
-      "image": "",
-      "gallery": [],
+      "image": "assets/uploads/spitale-cover-dark.webp",
+      "gallery": [
+        "assets/uploads/spitale-cover-light.webp",
+        "assets/uploads/spitale-ecran-acasa.webp",
+        "assets/uploads/spitale-ecran-lista.webp",
+        "assets/uploads/spitale-ecran-spital.webp",
+        "assets/uploads/spitale-ecran-comparatie.webp"
+      ],
       "hidden": false,
       "featured": true
     },

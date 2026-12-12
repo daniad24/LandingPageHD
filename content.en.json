@@ -81,11 +81,12 @@
       ]
     },
     {
-      "description": "New project. Details coming soon.",
-      "details": "",
+      "description": "Bucharest’s public hospitals, made easy to understand: budget, staff, procurement, tenders and lawsuits, from public sources, in one place.",
+      "details": "A hospital’s money and data are public, but scattered across dozens of websites: budget execution at the Ministry of Finance, staff at the Ministry of Health, the contract with the Health Insurance House, procurement in SEAP, lawsuits on the courts portal, job openings on each hospital’s website. Many are hard-to-read PDF or Excel files.\n\nMonitor spitale brings them together for the 22 units in Bucharest and shows them simply, on the phone: how much the hospital has to spend and how much it has spent, how much goes to staff, how many positions are filled and vacant, what purchases and tenders it has, what lawsuits it has in court.\n\nIt is built for the trade union, not for specialists: big, clear numbers, a comparison between hospitals and a PDF report for meetings or negotiations. The data updates automatically every night. No number is guessed: if something is missing, the app says “we don’t have the data yet”.",
       "tags": [
         "Web app",
-        "Development"
+        "Public data",
+        "PDF report"
       ]
     },
     {
