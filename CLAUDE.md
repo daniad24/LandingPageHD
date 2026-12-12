@@ -1,0 +1,40 @@
+# husanudaniel.ro – ghid pentru Claude (și pentru oricine lucrează în repo)
+
+Site personal de CV / prezentare / carte de vizită pentru **Daniel Husanu**, la https://husanudaniel.ro. Static (GitHub Pages, ramura `main`, fără build). Utilizatorul vorbește română: răspunde în română, scurt, fără jargon. Nu e un site de vânzări.
+
+## Reguli care contează
+- **Nu scrie niciodată** parole, tokenuri (GitHub, GoatCounter), cheia API sau numere de telefon private în cod, commit-uri, PR-uri sau chat. Telefonul din `content.json` e un placeholder generic și așa rămâne până îl schimbă Daniel din admin.
+- **Lucrează pe ramura ta și deschide pull request.** Nu da push direct pe `main`. Nu face merge decât dacă utilizatorul cere explicit.
+- **Nu rescrie istoricul și nu face force-push.** Istoricul a fost curățat o dată (numărul de telefon scos); dacă ai un clon vechi, fă `git fetch` și `git reset --hard origin/main`, nu merge.
+- **Fără scripturi inline.** Pagina are Content-Security-Policy (`<meta>` în `index.html`, `admin/index.html`, `404.html`): doar scripturi de pe site (+ `gc.zgo.at` pe site). Pune codul în `site/*.js`. Dacă adaugi un serviciu extern nou, trebuie trecut și în CSP.
+- `/admin/` și `/designs/` sunt interzise în `robots.txt`. Fișierul `googleef…html` (verificare Google) nu se șterge.
+- Performanță: animă doar `transform` și `opacity`, fără blur în animații (țintă ~16,7 ms/cadru). Respectă „mișcare redusă”.
+- Mobile first. Tema urmează telefonul, cu buton ☀︎/☾; RO/EN cu buton.
+
+## Cum e făcut
+- `index.html` – pagina principală (SEO, CSP, structura). Logica e în `site/app.js`.
+- `site/` – `shared.js` (helperi, încărcare conținut, îmbinare RO/EN, filtrul `hidden`), `glass.js/css` (piesele de design, temă, dicționar RO/EN `DICT`), `wow.js/css` (intro, înclinare 3D, carduri extinse, „Acum” live, bule competențe, confetti), `more.js/css` (carte de vizită NFC, QR, recomandări, formular, statistici), `fonts.css` + `fonts/` (Inter local), `qr.js` (qrcode-generator, MIT), `theme.js`.
+- `content.json` – **tot conținutul** în română. `content.en.json` – doar ce diferă în engleză; listele de obiecte se potrivesc **după poziție**: dacă adaugi/muți un proiect, fă la fel în ambele fișiere.
+- Proiecte: câmpuri `hidden` (nu se afișează nicăieri, rămâne salvat) și `featured` (caruselul se deschide centrat pe el și nu se mai rotește singur).
+- `admin/` – editor pentru telefon: scrie în `content.json` prin API-ul GitHub. Login cu utilizator + parolă (tokenul GitHub criptat în `admin/auth.json`, parolă ≥ 14 caractere), „ține-mă minte” 30 de zile, blocare după 30 min fără activitate. Filele: Panou (statistici GoatCounter, linkuri scurte, QR), Conținut, Cont.
+- Linkuri scurte (pagini mici de redirecționare): `/inel` (NFC, deschide cartea de vizită), `/ig`, `/in`, `/qr`; marchează sursa vizitei pentru statistici.
+- `404.html`, `sitemap.xml`, `robots.txt`, `assets/` (poze în WebP; încărcările din admin ajung în `assets/uploads/`).
+- CV PDF: șablon `designs/cv/` → `assets/cv/*.pdf`. Un workflow (`.github/workflows/cv.yml`, `ubuntu-24.04`) le regenerează la fiecare schimbare de conținut. Manual: `node tools/build-cv.js` cu un server static pe portul 8765.
+- Statistici: GoatCounter, codul `husanudaniel` (în `content.json` → `analytics`). Browserele cu blocker de reclame nu sunt numărate. `?gcdebug=1` arată diagnosticul pe ecran. Browserul în care s-a deschis adminul nu se numără (buton de test în Panou).
+
+## Cum testezi
+- Server local: `python3 -m http.server 8765` în rădăcina repo-ului.
+- Playwright cu Chromium din `/opt/pw-browsers/chromium`. Pentru statistici/formular folosește un nume de gazdă care nu e `localhost` (ex. `--host-resolver-rules="MAP husanudaniel.test 127.0.0.1"`) și simulează (stub) serviciile externe (GoatCounter, FormSubmit, Open-Meteo, api.github.com). Sandbox-ul nu are acces la site-urile reale.
+- Testează pe telefon (390 px) și desktop (1360 px), în RO și EN, în temă luminoasă și întunecată. Verifică să nu apară erori CSP în consolă.
+- GitHub: folosește `gh api` (REST). Publicarea Pages durează ~1 minut după merge.
+
+## Stare actuală
+Gata: design Bento, RO/EN, temă, admin cu panou, carte de vizită NFC, QR, formular de contact (FormSubmit), recomandări (tile ascuns cât timp nu există citate), statistici, SEO + Google Search Console, CSP, fonturi locale, 404, CV auto.
+Proiecte afișate: EtaPro Cleaning, **Spitale** (featured, în mijloc, fără artwork încă), StetoApp. Sanitas CAR există, dar e `hidden`.
+
+## Deschis / de făcut
+- **Spitale** (`spitale.husanudaniel.ro`): descrierea e provizorie („Proiect nou. Detalii în curând.”), etichetele sunt provizorii, nu are artwork. Urmează un artwork în stilul StetoApp (titlu mare, telefoane, etichete). Mediul de lucru nu poate deschide site-urile lui Daniel; informațiile vin de la el.
+- Date provizorii: telefon (generic), email `contact@husanudaniel.ro`, LinkedIn (link generic fără profil), 0 recomandări, cifra „4 proiecte livrate”, titlul postului de la AlfaTrust.
+- FormSubmit cere o confirmare prin email la primul mesaj.
+- Idei: statistici pe `stats.husanudaniel.ro` (DNS), studii de caz la proiecte, tile cu certificări, Europass.
+- Nu acum: vibrații (haptics), PWA (inelele NFC duc doar la site).
