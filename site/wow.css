@@ -50,11 +50,12 @@ html.tilting[data-theme="dark"] .glass::before { background: radial-gradient(cir
 .xv-scroll { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 .xv-content { opacity: 0; transition: opacity .3s var(--out); max-width: 760px; margin: 0 auto; padding: 0 0 calc(40px + env(safe-area-inset-bottom)); }
 .xv.ready .xv-content { opacity: 1; transition-delay: .12s; }
-.xv-hero { position: relative; aspect-ratio: 4 / 3; max-height: 60svh; width: 100%; overflow: hidden; background: linear-gradient(135deg, #2a2522, #1a1714); }
+.xv-hero { position: relative; aspect-ratio: 16 / 10; max-height: 60svh; width: 100%; overflow: hidden; background: linear-gradient(135deg, #2a2522, #1a1714); }
 .xv-hero img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
 .xv-hero .ph { position: absolute; inset: 0; display: grid; place-items: center; color: rgba(247, 243, 238, .9); font-size: 90px; font-weight: 800; letter-spacing: -.05em; }
-.xv-gal { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 14px 20px 0; }
-.xv-gal img { flex: 0 0 72%; border-radius: 18px; scroll-snap-align: center; max-height: 46svh; object-fit: cover; object-position: top; }
+.xv-gal { display: flex; align-items: center; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 14px 20px 0; }
+/* whole image, its own shape: wide artwork fills the width, phone screenshots show the full screen */
+.xv-gal img { flex: 0 0 auto; width: auto; height: auto; max-width: 86%; max-height: min(52svh, 480px); min-width: 120px; min-height: 120px; border-radius: 18px; scroll-snap-align: center; }
 .xv-body { padding: 22px 22px 0; }
 .xv-body .kicker { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
 .xv-body h2 { margin: 10px 0 12px; font-size: clamp(28px, 7vw, 44px); line-height: 1.05; letter-spacing: -.04em; }
