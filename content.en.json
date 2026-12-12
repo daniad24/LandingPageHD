@@ -105,6 +105,15 @@
         "Web app",
         "Development"
       ]
+    },
+    {
+      "description": "A phone app that keeps a car's whole life in one place: documents, service, damage, fuel and costs, with the car shown in 3D.",
+      "details": "Car papers, service invoices and damage photos usually end up scattered across phones, inboxes and the glovebox. Garaj brings them into one app that installs on the phone's home screen and warns you ahead of time when the inspection, insurance or road vignette expire and when the next service is due.\n\nThe home screen shows the car in 3D, in its real colour, with unrepaired damage marked right on the bodywork. Each damage entry has its own history: what was hit, who paid, where it was fixed, and photos from the phone. The app also keeps the service book, technical sheet, fuel-ups and tank level (with estimated range) and works out what the car costs per month and per year.\n\nIt handles several cars (“My garage”), has a dark and a light theme and works offline. Built from scratch: React and Three.js on the phone, PHP and MySQL on the server. It is a private app; the screenshots use demo data. 3D model: Ddiaz Design, CC BY-NC-SA 4.0 licence.",
+      "tags": [
+        "Web app (PWA)",
+        "Mobile",
+        "3D / Three.js"
+      ]
     }
   ],
   "footer": "All rights reserved."
