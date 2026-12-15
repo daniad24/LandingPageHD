@@ -99,8 +99,10 @@
     chip.className = "tilt-chip"; chip.type = "button";
     chip.innerHTML = "✦ " + G.L("tilt") + ' <i aria-label="' + G.L("close") + '">✕</i>';
     document.body.appendChild(chip);
-    setTimeout(function () { chip.classList.add("show"); }, get("introSeen") ? 2800 : 1500);
-    var hide = setTimeout(function () { chip.classList.remove("show"); }, 14000);
+    setTimeout(function () { if (scrollY < 160) chip.classList.add("show"); }, get("introSeen") ? 2800 : 1500);
+    var hide = setTimeout(function () { chip.classList.remove("show"); }, 9000);
+    // it must never sit on top of what the visitor is reading: scrolling away tucks it in
+    addEventListener("scroll", function () { if (scrollY > 160 && chip.classList.contains("show")) chip.classList.remove("show"); }, { passive: true });
     chip.addEventListener("click", function (ev) {
       clearTimeout(hide); chip.classList.remove("show");
       if (ev.target.closest("i")) { set("tiltNo", "1"); return; }
@@ -141,7 +143,7 @@
     var sx = from.width / to.width, sy = from.height / to.height;
     return { t: "translate3d(" + (from.left - to.left) + "px," + (from.top - to.top) + "px,0) scale(" + sx + "," + sy + ")", sx: sx, sy: sy };
   }
-  function xvOpenFrom(src, inner) {
+  function xvOpenFrom(src, inner, url) {
     xvBuild(); if (xvOpen) return;
     xvOpen = true; xvSrc = src;
     var sh = xv.sh;
@@ -160,7 +162,7 @@
     xv.bg.classList.add("on"); xv.x.classList.add("on");
     requestAnimationFrame(function () { sh.classList.add("ready"); });
     html.style.overflow = "hidden";
-    history.pushState({ xv: 1 }, "");
+    history.pushState({ xv: 1 }, "", url || location.href);
   }
   function xvClose() { if (!xvOpen) return; if (history.state && history.state.xv) history.back(); else xvShut(); }
   function xvShut() {
@@ -183,15 +185,76 @@
   }
   function host(u) { return String(u || "").replace(/^https?:\/\//, "").replace(/\/.*$/, ""); }
   function chips(arr) { return C.list(arr).length ? '<div class="chips">' + C.list(arr).map(function (x) { return "<span>" + e(x) + "</span>"; }).join("") + "</div>" : ""; }
-  function projectPage(pr) {
+  // „Monitor spitale” → „monitor-spitale” (used in the address: #proiect/monitor-spitale)
+  function slug(s) { return String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); }
+  // a paragraph that starts with a short label („Problema: …”) becomes a numbered chapter of the case study
+  function chapters(text) {
+    var intro = [], secs = [];
+    String(text || "").split(/\n\s*\n/).map(function (s) { return s.trim(); }).filter(Boolean).forEach(function (par) {
+      var m = par.match(/^([^:\n]{2,32}):\s+([\s\S]+)$/);
+      if (m && !/https?$/i.test(m[1])) secs.push({ h: m[1], t: m[2].charAt(0).toUpperCase() + m[2].slice(1) });
+      else if (secs.length) secs[secs.length - 1].t += "\n\n" + par;
+      else intro.push(par);
+    });
+    return { intro: intro, secs: secs };
+  }
+  function projectPage(pr, i, list) {
     var imgs = [C.asset(pr.image)].concat(C.list(pr.gallery).map(C.asset)).filter(Boolean);
     if (!imgs.length && C.shot(pr.link)) imgs.push(C.shot(pr.link));
+    var ch = chapters(pr.details || ""), n = list ? list.length : 0, nx = n > 1 ? list[(i + 1) % n] : null, nxImg = nx ? C.cover(nx) : "";
     return '<div class="xv-hero"><span class="ph">' + e(C.initials(pr.title)) + "</span>" +
-      (imgs[0] ? '<img src="' + e(imgs[0]) + '" alt="" data-rm style="position:relative">' : "") + "</div>" +
-      (imgs.length > 1 ? '<div class="xv-gal">' + imgs.slice(1).map(function (s) { return '<img src="' + e(s) + '" alt="" loading="lazy" data-rm>'; }).join("") + "</div>" : "") +
-      '<div class="xv-body"><div class="kicker">' + G.L("projects") + (pr.link ? " · " + e(host(pr.link)) : "") + "</div>" +
-      "<h2>" + e(pr.title) + "</h2>" + chips(pr.tags) + C.paragraphs(pr.details || pr.description) +
-      (pr.link ? '<a class="btn accent" href="' + e(C.safeUrl(pr.link)) + '" target="_blank" rel="noopener">' + G.L("open") + " " + I.arrow + "</a>" : "") + "</div>";
+      (imgs[0] ? '<img src="' + e(imgs[0]) + '" alt="' + e(pr.title) + '" data-rm style="position:relative">' : "") + "</div>" +
+      '<div class="xv-body cs"><div class="kicker">' + G.L("caseStudy") + (pr.link ? " · " + e(host(pr.link)) : "") + "</div>" +
+      "<h2>" + e(pr.title) + "</h2>" +
+      (pr.description ? '<p class="cs-lead">' + e(pr.description) + "</p>" : "") + chips(pr.tags) +
+      '<div class="cs-acts">' + (pr.link ? '<a class="btn accent" href="' + e(C.safeUrl(pr.link)) + '" target="_blank" rel="noopener">' + G.L("open") + " " + I.arrow + "</a>" : "") +
+      '<button class="btn" type="button" data-cs="share">' + I.share + G.L("shareProject") + "</button></div>" +
+      (ch.intro.length ? '<div class="cs-intro">' + C.paragraphs(ch.intro.join("\n\n")) + "</div>" : "") +
+      ch.secs.map(function (s, k) {
+        return '<section class="cs-sec"><span class="cs-n">' + String(k + 1).padStart(2, "0") + "</span><div><h3>" + e(s.h) + "</h3>" + C.paragraphs(s.t) + "</div></section>";
+      }).join("") + "</div>" +
+      (imgs.length > 1 ? '<div class="cs-galhead"><span>' + G.L("screens") + "</span><small>" + (imgs.length - 1) + " · " + G.L("swipe") + " →</small></div>" +
+        '<div class="xv-gal">' + imgs.slice(1).map(function (s, k) { return '<img src="' + e(s) + '" alt="' + e(pr.title + " – " + G.L("screen") + " " + (k + 1)) + '" loading="lazy" data-rm>'; }).join("") + "</div>" : "") +
+      (nx ? '<div class="xv-body"><button class="cs-next" type="button" data-cs="next"><span class="cs-thumb">' + (nxImg ? '<img src="' + e(nxImg) + '" alt="" loading="lazy" data-rm>' : "<b>" + e(C.initials(nx.title)) + "</b>") +
+        '</span><span class="cs-nt"><small>' + G.L("nextProject") + "</small><b>" + e(nx.title) + "</b></span><span class=\"cs-arrow\">" + I.right + "</span></button></div>" : "");
+  }
+  // case-study behaviour inside the open page: chapters fade in while scrolling, „next project”, share
+  var cs = null;
+  function csWire(list, onSwitch) {
+    if (cs && cs.io) cs.io.disconnect();
+    cs = { list: list, onSwitch: onSwitch, io: null };
+    var secs = xv.content.querySelectorAll(".cs-sec, .cs-galhead, .xv-gal, .cs-next");
+    if (!reduce && "IntersectionObserver" in window) {
+      cs.io = new IntersectionObserver(function (en) { en.forEach(function (x) { if (x.isIntersecting) { x.target.classList.add("in"); cs.io.unobserve(x.target); } }); }, { root: xv.scroll, threshold: .12 });
+      secs.forEach(function (s) { s.classList.add("cs-rv"); cs.io.observe(s); });
+    }
+  }
+  function csClick(ev) {
+    var b = ev.target.closest && ev.target.closest("[data-cs]"); if (!b || !cs) return;
+    var pr = cs.list[cs.i];
+    if (b.getAttribute("data-cs") === "share") {
+      var url = location.origin + location.pathname + "#proiect/" + slug(pr.title);
+      if (navigator.share) navigator.share({ title: pr.title, text: pr.description || pr.title, url: url }).catch(function () {});
+      else if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(url).then(function () { C.toast(G.L("copied")); });
+      return;
+    }
+    // next project: cross-fade the content, the open page stays where it is
+    var j = (cs.i + 1) % cs.list.length, newSrc = cs.onSwitch ? cs.onSwitch(j) : null;
+    xv.content.classList.add("swap");
+    setTimeout(function () {
+      if (xvSrc) xvSrc.style.visibility = "";
+      if (newSrc) { xvSrc = newSrc; newSrc.style.visibility = "hidden"; }
+      xv.content.innerHTML = projectPage(cs.list[j], j, cs.list); xv.scroll.scrollTop = 0;
+      cs.i = j; csWire(cs.list, cs.onSwitch); cs.i = j;
+      history.replaceState({ xv: 1 }, "", "#proiect/" + slug(cs.list[j].title));
+      requestAnimationFrame(function () { xv.content.classList.remove("swap"); });
+    }, reduce ? 0 : 220);
+  }
+  function openCase(src, i, list, onSwitch) {
+    if (xvOpen) return;
+    xvOpenFrom(src, projectPage(list[i], i, list), "#proiect/" + slug(list[i].title));
+    csWire(list, onSwitch); cs.i = i;
+    if (!xv._cs) { xv._cs = true; xv.content.addEventListener("click", csClick); }
   }
   function xpPage(x, kicker) {
     var d = C.lines(x.description);
@@ -467,7 +530,8 @@
     var bub = bubblesMount(root.querySelector(".sw-page.skills"), c, sig);
     return {
       page: function (i) { if (bub) bub.setActive(i === 1); },
-      openProject: function (src, pr) { xvOpenFrom(src, projectPage(pr)); }
+      openProject: function (src, i, onSwitch) { openCase(src, i, C.list(c.projects), onSwitch); },
+      slug: slug
     };
   }
   window.WOW = { init: init, mount: mount, confetti: confetti };

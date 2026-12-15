@@ -12,7 +12,10 @@
       bubHint: "Trage de bule sau atinge una ✦", introHint: "Atinge pentru a intra", project: "Proiectul", details: "Detalii",
       quotes: "Recomandări", formTitle: "Sau lasă-mi un mesaj", fName: "Numele tău", fEmail: "Emailul tău", fMsg: "Mesajul",
       fSend: "Trimite mesajul", fSending: "Se trimite…", fOk: "Mesaj trimis ✓ Îți răspund curând.", fErr: "Nu s-a putut trimite. Scrie-mi direct pe email.",
-      cardSave: "Salvează contactul", cardMore: "Vezi CV-ul complet", cardHi: "Mă bucur că ne-am cunoscut 👋", qrShow: "Arată codul QR", qrHint: "Scanează ca să deschizi pagina mea" },
+      cardSave: "Salvează contactul", cardMore: "Vezi CV-ul complet", cardHi: "Mă bucur că ne-am cunoscut 👋", qrShow: "Arată codul QR", qrHint: "Scanează ca să deschizi pagina mea",
+      caseStudy: "Studiu de caz", shareProject: "Distribuie", screens: "Capturi de ecran", screen: "captura", nextProject: "Proiectul următor",
+      cmdPh: "Caută sau sari la…", cmdOpen: "Căutare rapidă", cmdSec: "Secțiuni", cmdProj: "Proiecte", cmdAct: "Acțiuni", cmdNone: "Nimic găsit",
+      copyEmail: "Copiază emailul", emailCopied: "Email copiat ✓", top: "Sus", cmdTip: "pentru căutare rapidă" },
     en: { write: "Email me", call: "Call", share: "Share", save: "Save contact", cv: "Download CV", now: "Now", about: "About",
       skills: "Skills", projects: "Projects", xp: "Experience & education", xpShort: "Experience", contact: "Contact",
       contactTitle: "Let’s stay in touch.", profile: "Profile", open: "Open website", saved: "Contact saved ✓", copied: "Link copied ✓",
@@ -21,7 +24,10 @@
       bubHint: "Drag the bubbles or tap one ✦", introHint: "Tap to enter", project: "Project", details: "Details",
       quotes: "Recommendations", formTitle: "Or leave me a message", fName: "Your name", fEmail: "Your email", fMsg: "Message",
       fSend: "Send message", fSending: "Sending…", fOk: "Message sent ✓ I’ll get back to you soon.", fErr: "Couldn’t send it. Please email me directly.",
-      cardSave: "Save contact", cardMore: "See the full CV", cardHi: "Nice to meet you 👋", qrShow: "Show QR code", qrHint: "Scan to open my page" }
+      cardSave: "Save contact", cardMore: "See the full CV", cardHi: "Nice to meet you 👋", qrShow: "Show QR code", qrHint: "Scan to open my page",
+      caseStudy: "Case study", shareProject: "Share", screens: "Screenshots", screen: "screenshot", nextProject: "Next project",
+      cmdPh: "Search or jump to…", cmdOpen: "Quick search", cmdSec: "Sections", cmdProj: "Projects", cmdAct: "Actions", cmdNone: "Nothing found",
+      copyEmail: "Copy e-mail", emailCopied: "E-mail copied ✓", top: "Top", cmdTip: "for quick search" }
   };
   var lang = "ro";
   function L(k) { return (DICT[lang] && DICT[lang][k]) || DICT.ro[k] || k; }
@@ -74,7 +80,7 @@
       var pr = C.list(c.projects)[i]; if (!pr) return "";
       var img = C.cover(pr);
       return '<section class="glass proj press ' + (cls || "") + '" data-in data-p="' + i + '"><span class="go">' + I.arrow + '</span>' +
-        '<div class="img"><b>' + e(C.initials(pr.title)) + '</b>' + (img ? '<img src="' + e(img) + '" alt="" loading="lazy" decoding="async" data-rm>' : "") + '</div>' +
+        '<div class="img"><b>' + e(C.initials(pr.title)) + '</b>' + (img ? '<img src="' + e(img) + '" alt="' + e(pr.title) + '" loading="lazy" decoding="async" data-rm>' : "") + '</div>' +
         '<div class="body"><h3>' + e(pr.title) + '</h3><p>' + e(pr.description) + '</p><div class="chips">' +
         C.list(pr.tags).map(function (x) { return "<span>" + e(x) + "</span>"; }).join("") + '</div></div></section>';
     };

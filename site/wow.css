@@ -32,12 +32,12 @@ html.tilting .glass::before {
 }
 html.tilting .tr::before { will-change: transform; }
 html.tilting[data-theme="dark"] .glass::before { background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, .12), transparent 32%); }
-.tilt-chip { position: fixed; z-index: 45; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translate3d(-50%, 140%, 0);
-  display: inline-flex; align-items: center; gap: 8px; padding: 0 8px 0 16px; height: 46px; border-radius: 999px; border: 0; cursor: pointer;
-  font: 600 14px "Inter", sans-serif; color: var(--text); background: rgba(255, 255, 255, .78); -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5);
+.tilt-chip { position: fixed; z-index: 45; right: 12px; bottom: calc(14px + env(safe-area-inset-bottom)); transform: translate3d(0, 160%, 0);
+  display: inline-flex; align-items: center; gap: 6px; padding: 0 6px 0 13px; height: 40px; border-radius: 999px; border: 0; cursor: pointer;
+  font: 600 13px "Inter", sans-serif; color: var(--text); background: rgba(255, 255, 255, .78); -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5);
   box-shadow: var(--glass-shadow), 0 16px 34px -14px rgba(0, 0, 0, .35); transition: transform .6s var(--spring); }
-.tilt-chip.show { transform: translate3d(-50%, 0, 0); }
-.tilt-chip i { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: rgba(0, 0, 0, .06); font-style: normal; font-size: 14px; }
+.tilt-chip.show { transform: none; }
+.tilt-chip i { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: rgba(0, 0, 0, .06); font-style: normal; font-size: 14px; }
 [data-theme="dark"] .tilt-chip { background: rgba(40, 34, 30, .82); }
 [data-theme="dark"] .tilt-chip i { background: rgba(255, 255, 255, .1); }
 
