@@ -46,7 +46,7 @@ html.tilting[data-theme="dark"] .glass::before { background: radial-gradient(cir
 .xv-bg.on { opacity: 1; pointer-events: auto; }
 .xv { position: fixed; z-index: 81; inset: 0; overflow: hidden; border-radius: 0; transform-origin: 0 0; will-change: transform;
   background: var(--bg); box-shadow: 0 30px 80px -20px rgba(0, 0, 0, .45); }
-.xv.anim { transition: transform .55s var(--out), border-radius .55s var(--out); }
+.xv.anim { transition: transform .55s var(--out); } /* only transform: animating the corner radius would repaint the whole page every frame */
 .xv-scroll { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 .xv-content { opacity: 0; transition: opacity .3s var(--out); max-width: 760px; margin: 0 auto; padding: 0 0 calc(40px + env(safe-area-inset-bottom)); }
 .xv.ready .xv-content { opacity: 1; transition-delay: .12s; }

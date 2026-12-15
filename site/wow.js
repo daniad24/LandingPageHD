@@ -69,7 +69,7 @@
       if (!el.classList.contains("tr")) continue;
       if (gyro) { tx = gx; ty = gy; } else if (el === hovered) { tx = hx; ty = hy; }
       s.x += (tx - s.x) * .14; s.y += (ty - s.y) * .14;
-      if (Math.abs(tx - s.x) > .001 || Math.abs(ty - s.y) > .001) moving = true;
+      if (Math.abs(tx - s.x) > .004 || Math.abs(ty - s.y) > .004) moving = true; else { s.x = tx; s.y = ty; }
       var k = el._k * 5.5;
       el.style.setProperty("--ry", (s.x * k).toFixed(2) + "deg");
       el.style.setProperty("--rx", (-s.y * k).toFixed(2) + "deg");
@@ -84,8 +84,11 @@
     if (!base) base = { b: b, g: g };
     // the neutral position slowly follows the way the phone is held, so any angle feels „level”
     base.b += (b - base.b) * .006; base.g += (g - base.g) * .006;
-    gx = clamp((g - base.g) / 16, -1, 1); gy = clamp((b - base.b) / 16, -1, 1);
+    var nx = clamp((g - base.g) / 16, -1, 1), ny = clamp((b - base.b) / 16, -1, 1);
     if (!gyro) { gyro = true; html.classList.add("tilting"); }
+    // a phone is never perfectly still: ignore tiny tremors, so the tiles rest (and the phone does no work) while it's held steady
+    if (Math.abs(nx - gx) < .025 && Math.abs(ny - gy) < .025) return;
+    gx = nx; gy = ny;
     kick();
   }
   function startGyro() { addEventListener("deviceorientation", onOrient, { passive: true }); }
@@ -157,7 +160,10 @@
       sh.offsetWidth; // commit the start state
       sh.classList.add("anim");
     }
-    sh.style.transform = ""; sh.style.borderRadius = "";
+    sh.style.transform = "";
+    // the corners keep the card's radius while it grows (radius isn't animated: that would repaint every frame)
+    sh.style.borderRadius = reduce ? "" : r + "px";
+    if (!reduce) setTimeout(function () { if (xvOpen) sh.style.borderRadius = ""; }, 560);
     src.style.visibility = "hidden";
     xv.bg.classList.add("on"); xv.x.classList.add("on");
     requestAnimationFrame(function () { sh.classList.add("ready"); });
@@ -320,6 +326,12 @@
       }).catch(function () {});
     }
     tick(); paintWx();
+    // the light circling the rim only runs while the tile is on screen
+    var ring = now.querySelector(".ring b");
+    if (ring && "IntersectionObserver" in window) {
+      var rio = new IntersectionObserver(function (en) { ring.style.animationPlayState = en[0].isIntersecting ? "running" : "paused"; });
+      rio.observe(now); sig.addEventListener("abort", function () { rio.disconnect(); });
+    }
     var a = setInterval(tick, 15000), b = setInterval(paintWx, 30 * 60 * 1000);
     sig.addEventListener("abort", function () { clearInterval(a); clearInterval(b); });
   }

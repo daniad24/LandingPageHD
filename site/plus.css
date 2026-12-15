@@ -175,3 +175,7 @@ html.intro-on .profile h1 .ch { animation-play-state: paused; }
 @keyframes eggBlink { 50% { opacity: 0; } }
 .egg-acts { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 18px 18px; }
 .egg-acts .btn:not(.accent) { color: #e7e2dc; background: rgba(255, 255, 255, .08); box-shadow: none; }
+
+/* ---------- Lighter on phones ---------- */
+/* the sticky bar re-blurs what scrolls under it on every frame: a smaller blur without the extra colour pass costs much less */
+@media (max-width: 900px) { .glass.live { -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); } }
