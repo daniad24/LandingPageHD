@@ -24,8 +24,10 @@
       q = false;
       var r = ol.getBoundingClientRect(), mark = innerHeight * .62;
       var p = Math.max(0, Math.min(1, (mark - r.top - 26) / Math.max(1, r.height - 56)));
-      fill.style.transform = "scaleY(" + p.toFixed(4) + ")";
-      lis.forEach(function (li) { li.classList.toggle("lit", li.getBoundingClientRect().top + 18 < mark); });
+      // measure everything first, then change things (no forced re-layout in between)
+      var tops = lis.map(function (li) { return li.getBoundingClientRect().top; });
+      var t = "scaleY(" + p.toFixed(3) + ")"; if (fill._t !== t) { fill._t = t; fill.style.transform = t; }
+      lis.forEach(function (li, i) { var on = tops[i] + 18 < mark; if (li._lit !== on) { li._lit = on; li.classList.toggle("lit", on); } });
     }
     function onScroll() { if (on && !q) { q = true; requestAnimationFrame(paint); } }
     var io = new IntersectionObserver(function (en) { on = en[0].isIntersecting; if (on) onScroll(); }, { rootMargin: "20% 0px" });
