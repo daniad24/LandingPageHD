@@ -108,7 +108,12 @@
       ],
       "link": "https://etaprocleaning.vercel.app",
       "image": "assets/uploads/1792232724737-etaprocleaning1600-1000-1x.webp",
-      "gallery": [],
+      "gallery": [
+        "assets/uploads/eta-01-acasa.webp",
+        "assets/uploads/eta-02-pasi.webp",
+        "assets/uploads/eta-03-preturi.webp",
+        "assets/uploads/eta-04-programare.webp"
+      ],
       "hidden": false,
       "featured": false
     },
@@ -158,7 +163,12 @@
       ],
       "link": "https://stetoapp.vercel.app",
       "image": "assets/uploads/1792174008220-img-9203.webp",
-      "gallery": [],
+      "gallery": [
+        "assets/uploads/steto-01-acasa.webp",
+        "assets/uploads/steto-02-materie.webp",
+        "assets/uploads/steto-03-tinta.webp",
+        "assets/uploads/steto-04-grila.webp"
+      ],
       "hidden": false,
       "featured": false
     },
@@ -174,7 +184,6 @@
       "link": "",
       "image": "assets/uploads/garaj-cover-dark.webp",
       "gallery": [
-        "assets/uploads/garaj-cover-light.webp",
         "assets/uploads/garaj-01-acasa-3d.webp",
         "assets/uploads/garaj-02-daune.webp",
         "assets/uploads/garaj-03-documente.webp",
