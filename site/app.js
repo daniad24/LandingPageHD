@@ -1,7 +1,7 @@
 /* Page logic for the main site: language, rendering, swipe pages, project coverflow. Needs shared.js, glass.js, wow.js, more.js. */
 (function () {
   var C = CV, G = GLASS, I = C.I, e = C.esc, L = G.L, root = document.getElementById("root");
-  var base, en, ac = null, lang;
+  var base, en, ac = null, lang, cfApi = null, first = true;
 
   // Romanian unless the visitor clearly isn't in/from Romania; a choice made with the button wins (?lang= too)
   function pickLang() {
@@ -51,6 +51,18 @@
     var wow = WOW.mount(root, c, sig, l);
     mountSwipe(sig, wow);
     mountCoverflow(sig, wow, projects);
+    if (window.PLUS) PLUS.mount(root, c, sig, { lang: l, first: first, cvUrl: t.cvUrl, openProject: function (i) { if (cfApi) { scrollToEl("proiecte", function () { cfApi.openAt(i); }); } } });
+    // a shared link to a project (…/#proiect/monitor-spitale) opens its case study
+    var m = first && location.hash.match(/^#proiect\/([\w-]+)/), k = m && cfApi ? cfApi.slugs.indexOf(m[1]) : -1;
+    if (k > -1) { history.replaceState(null, "", location.pathname + location.search); scrollToEl("proiecte", function () { cfApi.openAt(k); }); }
+    first = false;
+  }
+  function scrollToEl(id, then) {
+    var el = document.getElementById(id); if (!el) return then && then();
+    var r = el.getBoundingClientRect();
+    if (r.top > -40 && r.bottom < innerHeight + 40) return then && then();
+    el.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
+    setTimeout(function () { if (then) then(); }, 650);
   }
 
   // title + description follow the language (Google renders the page, so the English version gets its own snippet)
@@ -133,6 +145,13 @@
       root.querySelectorAll("[data-cfdir]").forEach(function (b) { b.disabled = !loop && ((+b.getAttribute("data-cfdir") < 0 && cur === 0) || (+b.getAttribute("data-cfdir") > 0 && cur === n - 1)); });
     }
     function go(i) { cur = loop ? (i + n) % n : Math.max(0, Math.min(n - 1, i)); drag = 0; render(); }
+    // opens the case study; „next project” inside it also turns the carousel, so closing flies back to the right card
+    function openAt(i) {
+      var open = function () { wow.openProject(items[i].querySelector(".proj"), i, function (j) { go(j); return items[j].querySelector(".proj"); }); };
+      stopAuto();
+      if (i === cur) open(); else { go(i); setTimeout(open, 560); }
+    }
+    cfApi = { openAt: openAt, go: go, slugs: projects.map(function (pr) { return wow.slug(pr.title); }) };
     function fitStage() { stage.style.height = Math.max.apply(null, items.map(function (el) { return el.offsetHeight; })) + "px"; }
 
     var x0 = null, moved = 0, w = 1, auto, cfQueued = false;
@@ -155,11 +174,11 @@
       if (moved > 6) return;
       var card = ev.target.closest("[data-cf]"); if (!card) return;
       var i = +card.getAttribute("data-cf");
-      if (i === cur) wow.openProject(card.querySelector(".proj"), projects[i]); else go(i);
+      if (i === cur) openAt(i); else go(i);
     });
     root.querySelectorAll("[data-cfdir]").forEach(function (b) { b.onclick = function () { stopAuto(); go(cur + +b.getAttribute("data-cfdir")); }; });
     cdots.forEach(function (d, i) { d.onclick = function () { stopAuto(); go(i); }; });
-    stage.addEventListener("keydown", function (ev) { if (ev.key === "ArrowRight") go(cur + 1); if (ev.key === "ArrowLeft") go(cur - 1); if (ev.key === "Enter") wow.openProject(items[cur].querySelector(".proj"), projects[cur]); });
+    stage.addEventListener("keydown", function (ev) { if (ev.key === "ArrowRight") go(cur + 1); if (ev.key === "ArrowLeft") go(cur - 1); if (ev.key === "Enter") openAt(cur); });
     stage.tabIndex = 0;
 
     // gentle autoplay until the visitor touches the carousel
