@@ -195,6 +195,33 @@
       "featured": false
     }
   ],
+  "approach": {
+    "hidden": true,
+    "title": "Cum abordez o problemă",
+    "intro": "Nu încep cu tehnologia. Încep cu întrebarea „ce nu merge, de fapt?” și ajung la soluție doar după ce o înțeleg.",
+    "steps": [
+      {
+        "title": "Ascult și pun întrebări",
+        "text": "Vreau să înțeleg ce se întâmplă de fapt: cine are problema, cât de des apare și ce costă, în timp sau în bani.",
+        "example": "La Monitor spitale, sindicatul nu avea nevoie de „un site”, ci de cifre clare pentru negocieri."
+      },
+      {
+        "title": "Găsesc cauza, nu doar simptomul",
+        "text": "Mă uit la date, la procese și la oamenii implicați. De multe ori, problema reală e alta decât cea de la suprafață.",
+        "example": "Datele spitalelor erau publice, dar împrăștiate pe zeci de site-uri și în PDF-uri greu de citit."
+      },
+      {
+        "title": "Spun ce merită făcut și ce nu",
+        "text": "Vin cu 2–3 variante, cu avantaje și costuri. Spun sincer și când ceva nu merită făcut sau se rezolvă mai simplu, fără tehnologie.",
+        "example": "La EtaPro, în loc de „cere ofertă”, prețul se calculează pe loc, fără zeci de mesaje."
+      },
+      {
+        "title": "Construiesc, verific, îmbunătățesc",
+        "text": "Pornesc de la ceva mic care funcționează, îl verific cu oamenii care îl folosesc și îl îmbunătățesc după ce văd.",
+        "example": "Steto merge fără cont și fără internet: studentul deschide aplicația și învață imediat, oriunde."
+      }
+    ]
+  },
   "testimonials": [],
   "footer": "Toate drepturile rezervate.",
   "analytics": {

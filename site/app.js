@@ -20,6 +20,7 @@
     var sig = ac.signal, c = C.visible(l === "en" ? C.merge(base, en) : base);
     var t = G.tiles(c), projects = C.list(c.projects);
     t.cvUrl = "assets/cv/Daniel-Husanu-CV-" + l.toUpperCase() + ".pdf";
+    var pfUrl = l === "en" ? "assets/cv/Daniel-Husanu-Portfolio-EN.pdf" : "assets/cv/Daniel-Husanu-Portofoliu-RO.pdf";
 
     var swipe = '<section class="glass swipe" id="despre" data-in>' +
       '<div class="sw-head"><div class="seg" id="seg"><button class="on" data-pg="0">' + L("about") + '</button><button data-pg="1">' + L("skills") + '</button><span class="ind"></span></div>' +
@@ -39,19 +40,20 @@
     var cf = projects.length ? '<section class="glass cf" id="proiecte" data-in><div class="cf-head"><p class="label"><b></b>' + L("projects") + '</p>' +
       '<div class="cf-ctrl"><span class="count" id="cfCount"></span><button class="btn" data-cfdir="-1" aria-label="' + L("prev") + '">‹</button><button class="btn" data-cfdir="1" aria-label="' + L("next") + '">›</button></div></div>' +
       '<div class="cf-stage" id="cfStage">' + cards + '</div><div class="cf-dots" id="cfDots">' +
-      projects.map(function (_, i) { return '<button aria-label="' + L("project") + ' ' + (i + 1) + '"></button>'; }).join("") + '</div></section>' : "";
+      projects.map(function (_, i) { return '<button aria-label="' + L("project") + ' ' + (i + 1) + '"></button>'; }).join("") + '</div>' +
+      '<a class="cf-pdf" href="' + pfUrl + '" download>' + I.doc + L("portfolio") + '<small>PDF</small></a></section>' : "";
 
     root.innerHTML = t.bar() + '<main class="grid">' +
       t.profile() + t.photo() + t.now() +
       t.stat(0) + t.stat(1) + t.stat(2) + t.socials() +
-      swipe + cf + t.xp() + MORE.quotes(c) + t.contact("", MORE.form()) + '</main>' + t.foot(c.footer || "");
+      swipe + cf + (window.PLUS ? PLUS.approach(c) : "") + t.xp() + MORE.quotes(c) + t.contact("", MORE.form()) + '</main>' + t.foot(c.footer || "");
     G.wire(root, c);
     MORE.wireForm(root, c);
     seo(c, l);
     var wow = WOW.mount(root, c, sig, l);
     mountSwipe(sig, wow);
     mountCoverflow(sig, wow, projects);
-    if (window.PLUS) PLUS.mount(root, c, sig, { lang: l, first: first, cvUrl: t.cvUrl, openProject: function (i) { if (cfApi) { scrollToEl("proiecte", function () { cfApi.openAt(i); }); } } });
+    if (window.PLUS) PLUS.mount(root, c, sig, { lang: l, first: first, cvUrl: t.cvUrl, pfUrl: pfUrl, openProject: function (i) { if (cfApi) { scrollToEl("proiecte", function () { cfApi.openAt(i); }); } } });
     // a shared link to a project (…/#proiect/monitor-spitale) opens its case study
     var m = first && location.hash.match(/^#proiect\/([\w-]+)/), k = m && cfApi ? cfApi.slugs.indexOf(m[1]) : -1;
     if (k > -1) { history.replaceState(null, "", location.pathname + location.search); scrollToEl("proiecte", function () { cfApi.openAt(k); }); }

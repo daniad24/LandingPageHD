@@ -233,7 +233,8 @@
     var b = ev.target.closest && ev.target.closest("[data-cs]"); if (!b || !cs) return;
     var pr = cs.list[cs.i];
     if (b.getAttribute("data-cs") === "share") {
-      var url = location.origin + location.pathname + "#proiect/" + slug(pr.title);
+      // the project's own page: shows its picture and text when the link is shared (built by tools/build-pages.js)
+      var url = "https://husanudaniel.ro/proiecte/" + slug(pr.title) + "/" + (G.lang() === "en" ? "en/" : "");
       if (navigator.share) navigator.share({ title: pr.title, text: pr.description || pr.title, url: url }).catch(function () {});
       else if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(url).then(function () { C.toast(G.L("copied")); });
       return;
