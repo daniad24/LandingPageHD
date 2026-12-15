@@ -118,5 +118,31 @@
       ]
     }
   ],
+  "approach": {
+    "title": "How I approach a problem",
+    "intro": "I don't start with technology. I start with “what isn't working, really?” and only get to a solution once I understand it.",
+    "steps": [
+      {
+        "title": "Listen and ask questions",
+        "text": "I want to understand what is actually going on: who has the problem, how often it happens and what it costs, in time or money.",
+        "example": "For Monitor spitale, the union didn't need “a website”, it needed clear numbers for negotiations."
+      },
+      {
+        "title": "Find the cause, not just the symptom",
+        "text": "I look at the data, the processes and the people involved. Often the real problem is not the one on the surface.",
+        "example": "Hospital data was public, but scattered across dozens of websites and hard-to-read PDFs."
+      },
+      {
+        "title": "Say what's worth doing and what isn't",
+        "text": "I bring 2–3 options, with their pros and costs. I'm honest when something isn't worth doing or can be solved more simply, without technology.",
+        "example": "For EtaPro, instead of “ask for a quote”, the price is worked out on the spot, with no back-and-forth."
+      },
+      {
+        "title": "Build, check, improve",
+        "text": "I start with something small that works, check it with the people who use it and improve it based on what I see.",
+        "example": "Steto works with no account and no internet: students open the app and start learning right away, anywhere."
+      }
+    ]
+  },
   "footer": "All rights reserved."
 }

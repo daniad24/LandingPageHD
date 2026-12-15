@@ -12,4 +12,52 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://husanudaniel.ro/?lang=en"/>
     <changefreq>monthly</changefreq>
   </url>
+  <url>
+    <loc>https://husanudaniel.ro/proiecte/etapro-cleaning/</loc>
+    <xhtml:link rel="alternate" hreflang="ro" href="https://husanudaniel.ro/proiecte/etapro-cleaning/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://husanudaniel.ro/proiecte/etapro-cleaning/en/"/>
+    <changefreq>monthly</changefreq>
+  </url>
+  <url>
+    <loc>https://husanudaniel.ro/proiecte/etapro-cleaning/en/</loc>
+    <xhtml:link rel="alternate" hreflang="ro" href="https://husanudaniel.ro/proiecte/etapro-cleaning/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://husanudaniel.ro/proiecte/etapro-cleaning/en/"/>
+    <changefreq>monthly</changefreq>
+  </url>
+  <url>
+    <loc>https://husanudaniel.ro/proiecte/monitor-spitale/</loc>
+    <xhtml:link rel="alternate" hreflang="ro" href="https://husanudaniel.ro/proiecte/monitor-spitale/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://husanudaniel.ro/proiecte/monitor-spitale/en/"/>
+    <changefreq>monthly</changefreq>
+  </url>
+  <url>
+    <loc>https://husanudaniel.ro/proiecte/monitor-spitale/en/</loc>
+    <xhtml:link rel="alternate" hreflang="ro" href="https://husanudaniel.ro/proiecte/monitor-spitale/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://husanudaniel.ro/proiecte/monitor-spitale/en/"/>
+    <changefreq>monthly</changefreq>
+  </url>
+  <url>
+    <loc>https://husanudaniel.ro/proiecte/stetoapp/</loc>
+    <xhtml:link rel="alternate" hreflang="ro" href="https://husanudaniel.ro/proiecte/stetoapp/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://husanudaniel.ro/proiecte/stetoapp/en/"/>
+    <changefreq>monthly</changefreq>
+  </url>
+  <url>
+    <loc>https://husanudaniel.ro/proiecte/stetoapp/en/</loc>
+    <xhtml:link rel="alternate" hreflang="ro" href="https://husanudaniel.ro/proiecte/stetoapp/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://husanudaniel.ro/proiecte/stetoapp/en/"/>
+    <changefreq>monthly</changefreq>
+  </url>
+  <url>
+    <loc>https://husanudaniel.ro/proiecte/garaj/</loc>
+    <xhtml:link rel="alternate" hreflang="ro" href="https://husanudaniel.ro/proiecte/garaj/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://husanudaniel.ro/proiecte/garaj/en/"/>
+    <changefreq>monthly</changefreq>
+  </url>
+  <url>
+    <loc>https://husanudaniel.ro/proiecte/garaj/en/</loc>
+    <xhtml:link rel="alternate" hreflang="ro" href="https://husanudaniel.ro/proiecte/garaj/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://husanudaniel.ro/proiecte/garaj/en/"/>
+    <changefreq>monthly</changefreq>
+  </url>
 </urlset>
