@@ -6,7 +6,7 @@
   var UPLOAD_DIR = "assets/uploads";
 
   var LABELS = {
-    profile: "Profil / carte de vizită", name: "Nume", title: "Titlu", tagline: "Descriere scurtă",
+    profile: "Profil / carte de vizită", name: "Nume", title: "Titlu", headline: "Titlu mare (prima secțiune)", tagline: "Descriere scurtă",
     location: "Locație", photo: "Poză profil", email: "Email", phone: "Telefon",
     whatsapp: "WhatsApp (doar cifre, cu prefix țară)", website: "Website", availability: "Disponibilitate (gol = ascuns)",
     cvFile: "CV (PDF)", social: "Rețele sociale", label: "Etichetă", url: "Link",
