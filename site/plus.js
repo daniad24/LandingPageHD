@@ -204,8 +204,8 @@
   var eggKeys = "", eggTaps = [];
   function eggWire(root) {
     if (!PREVIEW) return; // still being tried out: only on husanudaniel.ro/?preview
-    var ph = root.querySelector(".photo");
-    if (ph) ph.addEventListener("click", function () {
+    var me = root.querySelector(".bar .me"); // the small portrait in the top bar (the phone opens projects)
+    if (me) me.addEventListener("click", function () {
       var now = Date.now(); eggTaps = eggTaps.filter(function (t) { return now - t < 2500; }); eggTaps.push(now);
       if (eggTaps.length >= 5) { eggTaps = []; egg(); }
     });
@@ -215,7 +215,7 @@
       eggKeys = (eggKeys + ev.key.toLowerCase()).slice(-6);
       if (eggKeys === "daniel") { eggKeys = ""; egg(); }
     });
-    setTimeout(function () { C.toast(ctx && ctx.lang === "en" ? "Preview: tap the photo 5× or type „daniel”" : "Previzualizare: atinge poza de 5 ori sau scrie „daniel”"); }, 2500);
+    setTimeout(function () { C.toast(ctx && ctx.lang === "en" ? "Preview: tap my photo in the top bar 5× or type „daniel”" : "Previzualizare: atinge de 5 ori poza mică de sus sau scrie „daniel”"); }, 2500);
   }
 
   window.PLUS = {

@@ -51,6 +51,7 @@
     MORE.wireForm(root, c);
     seo(c, l);
     var wow = WOW.mount(root, c, sig, l);
+    G.onShot = function (src, i, onSwitch) { wow.openProject(src, i, onSwitch); }; // tap on the phone in the first section
     mountSwipe(sig, wow);
     mountCoverflow(sig, wow, projects);
     if (window.PLUS) PLUS.mount(root, c, sig, { lang: l, first: first, cvUrl: t.cvUrl, pfUrl: pfUrl, openProject: function (i) { if (cfApi) { scrollToEl("proiecte", function () { cfApi.openAt(i); }); } } });
