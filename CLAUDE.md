@@ -17,11 +17,12 @@ Site personal de CV / prezentare / carte de vizită pentru **Daniel Husanu**, la
 - `content.json` – **tot conținutul** în română. `content.en.json` – doar ce diferă în engleză; listele de obiecte se potrivesc **după poziție**: dacă adaugi/muți un proiect, fă la fel în ambele fișiere.
 - Studiu de caz: la click pe proiect se deschide pagina lui (`wow.js` → `projectPage`). În `details`, un paragraf care începe cu o etichetă scurtă („Problema: …”, „Ce am construit: …”, „Rezultat: …”) devine capitol numerotat; la fel în engleză. Fiecare proiect are link propriu: `/#proiect/<nume-fara-diacritice>` (ex. `#proiect/monitor-spitale`); „Proiectul următor” trece la următorul proiect vizibil.
 - Proiecte: câmpuri `hidden` (nu se afișează nicăieri, rămâne salvat) și `featured` (caruselul se deschide centrat pe el și nu se mai rotește singur).
+- Telefonul din prima secțiune (`t.photo` + `showcase()` în `glass.js`): prima captură din `gallery` a fiecărui proiect vizibil, cel `featured` primul. Atingere = deschide proiectul (`GLASS.onShot`, legat în `app.js`); glisare, puncte sau săgeți = alt ecran, apoi rotirea automată așteaptă 8 s.
 - Demo animat: câmpul `demo` al proiectului (MP4 de telefon, fără sunet, ideal < 600 KB) apare primul în galeria de capturi și pornește singur când e pe ecran. Primul cadru stă lângă el, cu același nume (`steto-demo.mp4` → `steto-demo.webp`). La „mișcare redusă” apare doar cadrul + buton de pornire. PDF-ul îl ignoră.
 - `admin/` – editor pentru telefon: scrie în `content.json` prin API-ul GitHub. Login cu utilizator + parolă (tokenul GitHub criptat în `admin/auth.json`, parolă ≥ 14 caractere), „ține-mă minte” 30 de zile, blocare după 30 min fără activitate. Filele: Panou (statistici GoatCounter, linkuri scurte, QR), Conținut, Cont.
 - Pagini proprii pentru proiecte: `proiecte/<slug>/` (RO) și `proiecte/<slug>/en/`, cu imagine de previzualizare `assets/og/<slug>.jpg` (1200×630) și `sitemap.xml`. Sunt **generate** de `node tools/build-pages.js` (nu le edita de mână); workflow-ul le refăce la fiecare schimbare de conținut.
 - Portofoliu PDF: șablon `designs/portfolio/` → `assets/cv/Daniel-Husanu-Portofoliu-RO.pdf` / `-Portfolio-EN.pdf`, generat de `tools/build-cv.js` odată cu CV-ul. Link sub caruselul de proiecte.
-- Previzualizare: `husanudaniel.ro/?preview` arată și ce e marcat `hidden` (ex. secțiunea `approach` – „Cum abordez o problemă”) și activează easter egg-ul („camera secretă”: 5 atingeri pe poză sau tastezi „daniel”). Fără `?preview`, vizitatorii nu le văd.
+- Previzualizare: `husanudaniel.ro/?preview` arată și ce e marcat `hidden` (ex. secțiunea `approach` – „Cum abordez o problemă”) și activează easter egg-ul („camera secretă”: 5 atingeri pe poza mică din bara de sus sau tastezi „daniel”). Fără `?preview`, vizitatorii nu le văd.
 - Carte de vizită (`/inel`, `?card`): card 3D care intră de jos, se înclină și se întoarce la atingere (spate: cod QR).
 - Linkuri scurte (pagini mici de redirecționare): `/inel` (NFC, deschide cartea de vizită), `/ig`, `/in`, `/qr`; marchează sursa vizitei pentru statistici.
 - `404.html`, `sitemap.xml`, `robots.txt`, `assets/` (poze în WebP; încărcările din admin ajung în `assets/uploads/`).
@@ -37,11 +38,10 @@ Site personal de CV / prezentare / carte de vizită pentru **Daniel Husanu**, la
 
 ## Stare actuală
 Gata: design Bento, studii de caz + pagini proprii pe proiect, portofoliu PDF, linie de timp, căutare Ctrl+K, carte de vizită 3D, RO/EN, temă, admin cu panou, carte de vizită NFC, QR, formular de contact (FormSubmit), recomandări (tile ascuns cât timp nu există citate), statistici, SEO + Google Search Console, CSP, fonturi locale, 404, CV auto.
-Proiecte afișate: EtaPro Cleaning, **Spitale** (featured, în mijloc, fără artwork încă), StetoApp. Sanitas CAR există, dar e `hidden`.
+Proiecte afișate: EtaPro Cleaning, **Monitor spitale** (featured, în mijloc), StetoApp, Garaj (aplicație privată: doar date demo în capturi și clip). Sanitas CAR există, dar e `hidden`.
 
 ## Deschis / de făcut
-- **Spitale** (`spitale.husanudaniel.ro`): descrierea e provizorie („Proiect nou. Detalii în curând.”), etichetele sunt provizorii, nu are artwork. Urmează un artwork în stilul StetoApp (titlu mare, telefoane, etichete). Mediul de lucru nu poate deschide site-urile lui Daniel; informațiile vin de la el.
-- Date provizorii: telefon (generic), email `contact@husanudaniel.ro`, LinkedIn (link generic fără profil), 0 recomandări, cifra „4 proiecte livrate”, titlul postului de la AlfaTrust.
+- Date provizorii: telefon (generic), email `contact@husanudaniel.ro`, 0 recomandări, titlul postului de la AlfaTrust.
 - FormSubmit cere o confirmare prin email la primul mesaj.
 - În previzualizare, așteaptă decizia lui Daniel: secțiunea „Cum abordez o problemă” (`approach.hidden`), easter egg-ul.
 - Idei: statistici pe `stats.husanudaniel.ro` (DNS), tile cu certificări/cursuri, Europass.
