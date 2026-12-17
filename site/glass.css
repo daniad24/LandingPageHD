@@ -82,6 +82,15 @@ svg { width: 18px; height: 18px; fill: currentColor; flex-shrink: 0; }
 .photo { padding: 0; min-height: 260px; }
 .photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
 .photo .loc { position: absolute; left: 12px; bottom: 12px; }
+.showcase { background-image: radial-gradient(120% 70% at 50% 0%, rgba(255, 122, 26, .2), transparent 70%); }
+.photo.showcase .sc-ph { position: absolute; left: 50%; top: 18px; width: min(74%, 220px); aspect-ratio: 780 / 1688; margin-left: max(-37%, -110px); border-radius: 26px; background: #2a2c30; box-shadow: 0 24px 50px -12px rgba(0, 0, 0, .55); }
+.photo.showcase .sc-ph img { inset: 6px; width: calc(100% - 12px); height: calc(100% - 12px); object-position: top; border-radius: 21px; z-index: 0; opacity: 0; transition: opacity .7s ease; animation: none; }
+.photo.showcase .sc-ph img.on { opacity: 1; }
+.sc-cap { right: 12px; justify-content: space-between; gap: 8px; padding: 7px 11px; font-size: 12px; }
+.sc-cap b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sc-dots { display: inline-flex; gap: 4px; flex: none; }
+.sc-dots i { width: 5px; height: 5px; border-radius: 9px; background: currentColor; opacity: .3; transition: opacity .4s ease; }
+.sc-dots i.on { opacity: 1; background: var(--accent); }
 .pillglass { display: inline-flex; align-items: center; gap: 6px; padding: 8px 13px; border-radius: 999px; font-size: 13px; font-weight: 600; background: rgba(255, 255, 255, .5); -webkit-backdrop-filter: blur(16px) saturate(1.6); backdrop-filter: blur(16px) saturate(1.6); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), inset 0 0 0 1px rgba(255, 255, 255, .45); }
 .pillglass svg { width: 15px; height: 15px; color: var(--accent); }
 .now { display: flex; flex-direction: column; gap: 12px; }

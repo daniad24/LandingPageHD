@@ -48,6 +48,13 @@
         (t.cvUrl ? '<a class="btn" href="' + e(t.cvUrl) + '" download>' + CV_ICON + L("cv") + '</a>' : "") + '</div></section>';
     };
     t.photo = function (cls, inner) {
+      // Phone showcase: one portrait screenshot per project, switched by showcase() below. Falls back to the photo.
+      var shots = C.list(c.projects).map(function (pr) { return { name: pr.title, src: C.asset(C.list(pr.gallery)[0]) }; }).filter(function (s) { return s.src; });
+      var lead = C.list(c.projects).filter(function (pr) { return pr.featured && C.list(pr.gallery)[0]; })[0];
+      if (lead) shots.sort(function (a, b) { return (b.name === lead.title) - (a.name === lead.title); });
+      if (!inner && shots.length > 1) return '<section class="glass t photo showcase ' + (cls || "") + '" data-in><div class="sc-ph">' +
+        shots.map(function (s, i) { return '<img src="' + e(s.src) + '" alt="' + (i ? "" : e(s.name)) + '" data-name="' + e(s.name) + '" decoding="async"' + (i ? ' loading="lazy"' : ' class="on" fetchpriority="high"') + '>'; }).join("") +
+        '</div><span class="pillglass loc sc-cap"><b>' + e(shots[0].name) + '</b><span class="sc-dots">' + shots.map(function (_, i) { return "<i" + (i ? "" : ' class="on"') + "></i>"; }).join("") + '</span></span></section>';
       return '<section class="glass t photo ' + (cls || "") + '" data-in><img src="' + e(C.asset(p.photo)) + '" alt="' + e(p.name) + '" decoding="async" fetchpriority="high">' +
         (inner || (p.location ? '<span class="pillglass loc">' + I.pin + e(p.location) + '</span>' : "")) + '</section>';
     };
@@ -153,6 +160,29 @@
     addEventListener("scroll", function () { el = null; }, { passive: true });
   }
 
+  // Phone showcase in the hero: cross-fades the app screenshots (opacity only), pauses off-screen and in hidden tabs.
+  var scTimer = 0;
+  function showcase(root) {
+    clearInterval(scTimer);
+    var box = root.querySelector(".showcase"); if (!box) return;
+    var cap = box.querySelector(".sc-cap b"), dots = box.querySelector(".sc-dots"), i = 0, seen = true;
+    function imgs() { return box.querySelectorAll(".sc-ph img"); }
+    function show(n) {
+      var l = imgs(); if (!l.length) return; i = (n + l.length) % l.length;
+      l.forEach(function (x, k) { x.classList.toggle("on", k === i); });
+      dots.querySelectorAll("i").forEach(function (d, k) { d.classList.toggle("on", k === i); });
+      cap.textContent = l[i].getAttribute("data-name");
+    }
+    // a landscape image (artwork, not a phone screen) does not belong in the phone: drop it
+    imgs().forEach(function (im) {
+      function check() { if (im.naturalWidth && im.naturalWidth >= im.naturalHeight) { im.remove(); var d = dots.querySelector("i:last-child"); if (d) d.remove(); show(0); } }
+      if (im.complete) check(); else im.addEventListener("load", check);
+    });
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if ("IntersectionObserver" in window) new IntersectionObserver(function (en) { seen = en[0].isIntersecting; }).observe(box);
+    scTimer = setInterval(function () { if (seen && !document.hidden && imgs().length > 1) show(i + 1); }, 3000);
+  }
+
   function reveal(root) {
     var els = root.querySelectorAll("[data-in]");
     if (!("IntersectionObserver" in window) || matchMedia("(prefers-reduced-motion: reduce)").matches) { els.forEach(function (x) { x.classList.add("in"); }); return; }
@@ -191,7 +221,7 @@
     var p = c.profile || {};
     if (!sheetOpen) sheetOpen = sheetFor(function () { return current; });
     var open = sheetOpen;
-    if (root._wired) { reveal(root); countUp(root); return open; }
+    if (root._wired) { reveal(root); countUp(root); showcase(root); return open; }
     root._wired = true;
     root.addEventListener("click", function (ev) {
       p = current.profile || {};
@@ -207,7 +237,7 @@
       }
       var pj = ev.target.closest("[data-p]"); if (pj) open(+pj.getAttribute("data-p"));
     });
-    reveal(root); countUp(root);
+    reveal(root); countUp(root); showcase(root);
     if (!wired.specular) { wired.specular = true; specular(); }
     return open;
   }
