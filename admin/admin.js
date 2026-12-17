@@ -15,7 +15,7 @@
     education: "Educație", institution: "Instituție",
     skills: "Competențe", group: "Categorie", items: "Elemente",
     projects: "Proiecte", tags: "Etichete", link: "Link", image: "Imagine",
-    footer: "Text subsol", logo: "Logo (opțional, încarcă o imagine)", details: "Descriere completă (apare la „Detalii”)", gallery: "Galerie capturi (apar la „Detalii”)", domain: "Site-ul firmei (pentru logo automat)",
+    footer: "Text subsol", logo: "Logo (opțional, încarcă o imagine)", details: "Descriere completă (apare la „Detalii”)", gallery: "Galerie capturi (apar la „Detalii”)", demo: "Demo animat (clip MP4 de telefon, fără sunet, ideal sub 600 KB; gol = fără)", domain: "Site-ul firmei (pentru logo automat)",
     hidden: "Ascuns de pe site (nu se afișează, dar rămâne salvat)",
     featured: "În față: caruselul se deschide centrat pe acest proiect și nu se mai rotește singur",
     testimonials: "Recomandări (citate de la clienți / colegi)", quote: "Citat",
@@ -29,13 +29,13 @@
     experience: { role: "", company: "", period: "", description: "", domain: "", logo: "" },
     education: { title: "", institution: "", period: "", domain: "", logo: "" },
     skills: { group: "", items: [] },
-    projects: { title: "", description: "", details: "", tags: [], link: "", image: "", gallery: [], hidden: false, featured: false },
+    projects: { title: "", description: "", details: "", tags: [], link: "", image: "", gallery: [], demo: "", hidden: false, featured: false },
     testimonials: { quote: "", name: "", role: "", company: "", photo: "" },
     steps: { title: "", text: "", example: "" },
     items: "", tags: "", gallery: ""
   };
   var MULTILINE = { about: 1, description: 1, tagline: 1, details: 1, quote: 1, intro: 1, text: 1, example: 1 };
-  var FILE_FIELDS = { photo: "image/*", image: "image/*", logo: "image/*", cvFile: "application/pdf" };
+  var FILE_FIELDS = { photo: "image/*", image: "image/*", logo: "image/*", cvFile: "application/pdf", demo: "video/mp4" };
 
   var cfg = {}, data = null, sha = null, dirty = false;
   // small bridge so dash.js (dashboard) can read/edit the content without touching the rest
