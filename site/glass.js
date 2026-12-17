@@ -40,7 +40,7 @@
       return '<section class="glass t profile ' + (cls || "") + '" data-in>' +
         (p.availability ? '<span class="status"><i></i>' + e(p.availability) + '</span>' : "") +
         '<h1 style="margin-top:18px">' + e(parts[0]) + ' <span>' + e(parts.slice(1).join(" ")) + '</span></h1>' +
-        '<p class="role">' + e(p.title) + '</p><p class="tag">' + e(p.tagline) + '</p>' +
+        '<p class="role">' + e(p.title) + '</p>' + (p.headline ? '<p class="hl">' + e(p.headline) + '</p>' : "") + '<p class="tag">' + e(p.tagline) + '</p>' +
         '<div class="acts">' + (p.email ? '<a class="btn accent" href="mailto:' + e(p.email) + '">' + I.mail + L("write") + '</a>' : "") +
         (tel ? '<a class="btn" href="tel:' + e(tel) + '">' + I.phone + L("call") + '</a>' : "") +
         '<button class="btn" data-act="share">' + I.share + L("share") + '</button>' +
