@@ -78,6 +78,14 @@ svg { width: 18px; height: 18px; fill: currentColor; flex-shrink: 0; }
 .profile .role { margin: 10px 0 0; font-size: 17px; font-weight: 600; }
 .profile .hl { margin: 14px 0 0; font-size: clamp(22px, 2.6vw, 30px); font-weight: 700; line-height: 1.15; letter-spacing: -.03em; max-width: 24ch; text-wrap: balance; }
 .profile .tag { margin: 8px 0 0; color: var(--muted); max-width: 48ch; }
+/* the portrait melts into the right side of the card: masked, so no hard edge and the text stays readable */
+.profile .pf-bg { position: absolute; top: 0; right: 0; height: 100%; width: 46%; object-fit: cover; object-position: 0% 30%; z-index: -1; pointer-events: none;
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, .55) 45%, #000 100%); mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, .55) 45%, #000 100%); }
+@media (max-width: 900px) {
+  .profile .pf-bg { width: 62%; height: 58%; opacity: .8;
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 85%), linear-gradient(to bottom, #000 35%, transparent 100%); -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(to right, transparent 0%, #000 85%), linear-gradient(to bottom, #000 35%, transparent 100%); mask-composite: intersect; }
+}
 .profile .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
 .photo { padding: 0; min-height: 260px; }
 .photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
