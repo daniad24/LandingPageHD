@@ -12,12 +12,12 @@
       "label": "Years of experience"
     },
     {
-      "value": "4",
-      "label": "Projects delivered"
+      "value": "24",
+      "label": "Hospitals monitored"
     },
     {
-      "value": "3",
-      "label": "Happy clients"
+      "value": "1.7k",
+      "label": "Quiz questions for medical students"
     }
   ],
   "experience": [
@@ -83,7 +83,7 @@
     },
     {
       "description": "Bucharest’s public hospitals, made easy to understand: budget, staff, procurement, tenders and lawsuits, from public sources, in one place.",
-      "details": "The problem: a hospital's money and data are public, but scattered across dozens of websites: budget execution at the Ministry of Finance, staff at the Ministry of Health, the contract with the Health Insurance House, procurement in SEAP, lawsuits on the courts portal, job openings on each hospital's website. Many are hard-to-read PDF or Excel files, and the trade union needed them in one place, for meetings and negotiations.\n\nWhat I built: Monitor spitale, a phone app that gathers these sources automatically for the 22 units in Bucharest and shows them simply: how much the hospital has to spend and how much it has spent, how much goes to staff, how many positions are filled and vacant, what purchases and tenders it has, what lawsuits it has in court. Big, clear numbers, a comparison between hospitals and a print-ready PDF report.\n\nThe result: data from official sources, updated automatically every night, in one place, easy for anyone to understand. No number is guessed: if something is missing, the app says “we don't have the data yet”.",
+      "details": "The problem: a hospital's money and data are public, but scattered across dozens of websites: budget execution at the Ministry of Finance, staff at the Ministry of Health, the contract with the Health Insurance House, procurement in SEAP, lawsuits on the courts portal, job openings on each hospital's website. Many are hard-to-read PDF or Excel files, and the trade union needed them in one place, for meetings and negotiations.\n\nWhat I built: Monitor spitale, a phone app that gathers these sources automatically for 24 hospitals and institutes, most of them in Bucharest and shows them simply: how much the hospital has to spend and how much it has spent, how much goes to staff, how many positions are filled and vacant, what purchases and tenders it has, what lawsuits it has in court. Big, clear numbers, a comparison between hospitals and a print-ready PDF report.\n\nThe result: data from official sources, updated automatically every night, in one place, easy for anyone to understand. No number is guessed: if something is missing, the app says “we don't have the data yet”.",
       "tags": [
         "Web app",
         "Public data",

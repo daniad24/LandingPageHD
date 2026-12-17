@@ -29,12 +29,12 @@
       "label": "Ani de experiență"
     },
     {
-      "value": "4",
-      "label": "Proiecte livrate"
+      "value": "24",
+      "label": "Spitale monitorizate"
     },
     {
-      "value": "3",
-      "label": "Clienți mulțumiți"
+      "value": "1,7k",
+      "label": "Grile pentru studenți la Medicină"
     }
   ],
   "experience": [
@@ -59,7 +59,7 @@
     {
       "title": "Computer Science for Business Management (Informatică Managerială)",
       "institution": "Universitatea Româno-Americană, București",
-      "period": "Graduation Jun. 2027",
+      "period": "oct. 2022 – iun. 2027",
       "domain": "rau.ro",
       "logo": ""
     }
@@ -120,7 +120,7 @@
     {
       "title": "Monitor spitale",
       "description": "Spitalele publice din București, pe înțelesul oricui: bugetul, personalul, achizițiile, licitațiile și procesele, din surse publice, la un loc.",
-      "details": "Problema: banii și datele unui spital sunt publice, dar împrăștiate pe zeci de site-uri: execuția bugetară la Ministerul Finanțelor, personalul la Ministerul Sănătății, contractul cu Casa de Asigurări, achizițiile în SEAP, procesele pe portalul instanțelor, concursurile pe site-ul fiecărui spital. Multe sunt PDF-uri sau fișiere Excel greu de citit, iar sindicatul avea nevoie de ele la un loc, pentru ședințe și negocieri.\n\nCe am construit: Monitor spitale, o aplicație de telefon care adună automat aceste surse pentru cele 22 de unități din București și le arată simplu: cât are spitalul de cheltuit și cât a cheltuit, cât merge pe personal, câte posturi sunt ocupate și vacante, ce achiziții și licitații are, ce procese are în instanță. Cifre mari și clare, comparație între spitale și un raport PDF gata de tipărit.\n\nRezultat: date din surse oficiale, actualizate automat în fiecare noapte, într-un singur loc, pe înțelesul oricui. Nicio cifră nu e ghicită: dacă o dată lipsește, aplicația scrie „nu avem încă datele”.",
+      "details": "Problema: banii și datele unui spital sunt publice, dar împrăștiate pe zeci de site-uri: execuția bugetară la Ministerul Finanțelor, personalul la Ministerul Sănătății, contractul cu Casa de Asigurări, achizițiile în SEAP, procesele pe portalul instanțelor, concursurile pe site-ul fiecărui spital. Multe sunt PDF-uri sau fișiere Excel greu de citit, iar sindicatul avea nevoie de ele la un loc, pentru ședințe și negocieri.\n\nCe am construit: Monitor spitale, o aplicație de telefon care adună automat aceste surse pentru 24 de spitale și institute, majoritatea din București și le arată simplu: cât are spitalul de cheltuit și cât a cheltuit, cât merge pe personal, câte posturi sunt ocupate și vacante, ce achiziții și licitații are, ce procese are în instanță. Cifre mari și clare, comparație între spitale și un raport PDF gata de tipărit.\n\nRezultat: date din surse oficiale, actualizate automat în fiecare noapte, într-un singur loc, pe înțelesul oricui. Nicio cifră nu e ghicită: dacă o dată lipsește, aplicația scrie „nu avem încă datele”.",
       "tags": [
         "Aplicație web",
         "Date publice",
