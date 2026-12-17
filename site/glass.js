@@ -9,7 +9,7 @@
       contactTitle: "Hai să ținem legătura.", profile: "Profil", open: "Deschide site-ul", saved: "Contact salvat ✓", copied: "Link copiat ✓",
       close: "Închide", theme: "Schimbă tema (luminoasă / întunecată)", lang: "Switch to English", swipe: "Glisează", tap: "Atinge pentru detalii",
       prev: "Proiectul anterior", next: "Proiectul următor", tilt: "Activează efectul 3D", inCity: "în București", website: "Site-ul firmei",
-      bubHint: "Trage de bule sau atinge una ✦", introHint: "Atinge pentru a intra", project: "Proiectul", details: "Detalii",
+      bubHint: "Trage de bule sau atinge una ✦", introHint: "Atinge pentru a intra", project: "Proiectul", details: "Detalii", phone: "Proiectele mele pe telefon", openProj: "Deschide proiectul", showProj: "Arată proiectul",
       quotes: "Recomandări", formTitle: "Sau lasă-mi un mesaj", fName: "Numele tău", fEmail: "Emailul tău", fMsg: "Mesajul",
       fSend: "Trimite mesajul", fSending: "Se trimite…", fOk: "Mesaj trimis ✓ Îți răspund curând.", fErr: "Nu s-a putut trimite. Scrie-mi direct pe email.",
       cardSave: "Salvează contactul", cardMore: "Vezi CV-ul complet", cardHi: "Mă bucur că ne-am cunoscut 👋", cardTap: "Atinge cardul ca să-l întorci", cardFlip: "Întoarce cartea de vizită", qrShow: "Arată codul QR", qrHint: "Scanează ca să deschizi pagina mea",
@@ -21,7 +21,7 @@
       contactTitle: "Let’s stay in touch.", profile: "Profile", open: "Open website", saved: "Contact saved ✓", copied: "Link copied ✓",
       close: "Close", theme: "Switch theme (light / dark)", lang: "Schimbă în română", swipe: "Swipe", tap: "Tap for details",
       prev: "Previous project", next: "Next project", tilt: "Enable 3D effect", inCity: "in Bucharest", website: "Company website",
-      bubHint: "Drag the bubbles or tap one ✦", introHint: "Tap to enter", project: "Project", details: "Details",
+      bubHint: "Drag the bubbles or tap one ✦", introHint: "Tap to enter", project: "Project", details: "Details", phone: "My projects on a phone", openProj: "Open project", showProj: "Show project",
       quotes: "Recommendations", formTitle: "Or leave me a message", fName: "Your name", fEmail: "Your email", fMsg: "Message",
       fSend: "Send message", fSending: "Sending…", fOk: "Message sent ✓ I’ll get back to you soon.", fErr: "Couldn’t send it. Please email me directly.",
       cardSave: "Save contact", cardMore: "See the full CV", cardHi: "Nice to meet you 👋", cardTap: "Tap the card to flip it", cardFlip: "Flip the business card", qrShow: "Show QR code", qrHint: "Scan to open my page",
@@ -50,12 +50,15 @@
     };
     t.photo = function (cls, inner) {
       // Phone showcase: one portrait screenshot per project, switched by showcase() below. Falls back to the photo.
-      var shots = C.list(c.projects).map(function (pr) { return { name: pr.title, src: C.asset(C.list(pr.gallery)[0]) }; }).filter(function (s) { return s.src; });
-      var lead = C.list(c.projects).filter(function (pr) { return pr.featured && C.list(pr.gallery)[0]; })[0];
-      if (lead) shots.sort(function (a, b) { return (b.name === lead.title) - (a.name === lead.title); });
-      if (!inner && shots.length > 1) return '<section class="glass t photo showcase ' + (cls || "") + '" data-in><div class="sc-ph">' +
-        shots.map(function (s, i) { return '<img src="' + e(s.src) + '" alt="' + (i ? "" : e(s.name)) + '" data-name="' + e(s.name) + '" decoding="async"' + (i ? ' loading="lazy"' : ' class="on" fetchpriority="high"') + '>'; }).join("") +
-        '</div><span class="pillglass loc sc-cap"><b>' + e(shots[0].name) + '</b><span class="sc-dots">' + shots.map(function (_, i) { return "<i" + (i ? "" : ' class="on"') + "></i>"; }).join("") + '</span></span></section>';
+      // data-i = the project's place in the visible list (the shots are re-sorted: featured first).
+      var shots = C.list(c.projects).map(function (pr, k) { return { i: k, lead: pr.featured === true, name: pr.title, src: C.asset(C.list(pr.gallery)[0]) }; }).filter(function (s) { return s.src; });
+      var lead = shots.filter(function (s) { return s.lead; })[0];
+      if (lead) shots.sort(function (a, b) { return (b === lead) - (a === lead); });
+      if (!inner && shots.length > 1) return '<section class="glass t photo showcase ' + (cls || "") + '" role="group" aria-label="' + L("phone") + '" data-in>' +
+        '<button type="button" class="sc-ph" aria-label="' + e(L("openProj") + " " + shots[0].name) + '">' +
+        shots.map(function (s, k) { return '<img src="' + e(s.src) + '" alt="" draggable="false" data-i="' + s.i + '" data-name="' + e(s.name) + '" decoding="async"' + (k ? ' loading="lazy"' : ' class="on" fetchpriority="high"') + '>'; }).join("") +
+        '</button><div class="pillglass loc sc-cap"><span class="sc-go"><b>' + e(shots[0].name) + '</b>' + I.arrow + '</span><span class="sc-dots">' +
+        shots.map(function (s, k) { return '<button type="button" aria-label="' + e(L("showProj") + " " + s.name) + '"' + (k ? "" : ' class="on" aria-current="true"') + "><i></i></button>"; }).join("") + '</span></div></section>';
       return '<section class="glass t photo ' + (cls || "") + '" data-in><img src="' + e(C.asset(p.photo)) + '" alt="' + e(p.name) + '" decoding="async" fetchpriority="high">' +
         (inner || (p.location ? '<span class="pillglass loc">' + I.pin + e(p.location) + '</span>' : "")) + '</section>';
     };
@@ -162,26 +165,75 @@
   }
 
   // Phone showcase in the hero: cross-fades the app screenshots (opacity only), pauses off-screen and in hidden tabs.
-  var scTimer = 0;
+  // Tap = open that project, swipe / arrow keys / dots = change the screen; after that it waits 8 s before moving by itself again.
+  var scTimer = 0, scSeen = null;
   function showcase(root) {
-    clearInterval(scTimer);
+    clearTimeout(scTimer); if (scSeen) { scSeen.disconnect(); scSeen = null; }
     var box = root.querySelector(".showcase"); if (!box) return;
-    var cap = box.querySelector(".sc-cap b"), dots = box.querySelector(".sc-dots"), i = 0, seen = true;
-    function imgs() { return box.querySelectorAll(".sc-ph img"); }
+    var ph = box.querySelector(".sc-ph"), cap = box.querySelector(".sc-cap b"), dots = box.querySelector(".sc-dots"), i = 0, seen = true;
+    var still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function imgs() { return [].slice.call(ph.querySelectorAll("img")); }
     function show(n) {
       var l = imgs(); if (!l.length) return; i = (n + l.length) % l.length;
       l.forEach(function (x, k) { x.classList.toggle("on", k === i); });
-      dots.querySelectorAll("i").forEach(function (d, k) { d.classList.toggle("on", k === i); });
+      [].forEach.call(dots.children, function (d, k) { d.classList.toggle("on", k === i); if (k === i) d.setAttribute("aria-current", "true"); else d.removeAttribute("aria-current"); });
       cap.textContent = l[i].getAttribute("data-name");
+      ph.setAttribute("aria-label", L("openProj") + " " + cap.textContent);
     }
-    // a landscape image (artwork, not a phone screen) does not belong in the phone: drop it
+    function plan(ms) {
+      clearTimeout(scTimer); if (still) return;
+      scTimer = setTimeout(function () {
+        // also waits while its project is open and while someone is on it with the keyboard
+        if (seen && !document.hidden && box.style.visibility !== "hidden" && !box.querySelector(":focus-visible") && imgs().length > 1) show(i + 1);
+        plan(3000);
+      }, ms);
+    }
+    function pick(n) { show(n); plan(8000); }
+    function open(im) {
+      if (!im) return; plan(8000);
+      var k = +im.getAttribute("data-i");
+      if (!window.GLASS.onShot) return sheetOpen(k);
+      // „next project” inside the open page changes the phone too, so closing lands on the right screen
+      window.GLASS.onShot(box, k, function (j) { imgs().forEach(function (x, m) { if (+x.getAttribute("data-i") === j) show(m); }); return box; });
+    }
+    // a landscape image (artwork, not a phone screen) does not belong in the phone: drop it together with its dot
     imgs().forEach(function (im) {
-      function check() { if (im.naturalWidth && im.naturalWidth >= im.naturalHeight) { im.remove(); var d = dots.querySelector("i:last-child"); if (d) d.remove(); show(0); } }
+      function check() {
+        if (!im.naturalWidth || im.naturalWidth < im.naturalHeight) return;
+        var k = imgs().indexOf(im); if (k < 0) return;
+        im.remove(); dots.children[k].remove(); dots.hidden = dots.children.length < 2; show(k < i ? i - 1 : i);
+      }
       if (im.complete) check(); else im.addEventListener("load", check);
     });
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    if ("IntersectionObserver" in window) new IntersectionObserver(function (en) { seen = en[0].isIntersecting; }).observe(box);
-    scTimer = setInterval(function () { if (seen && !document.hidden && imgs().length > 1) show(i + 1); }, 3000);
+
+    // horizontal drag = swipe; a vertical one stays with the page (touch-action: pan-y cancels the pointer for us)
+    var x0 = null, y0 = 0, swiped = false, held = null;
+    box.addEventListener("pointerdown", function (ev) {
+      if (!ev.isPrimary || ev.button) return;
+      swiped = false; x0 = ev.clientX; y0 = ev.clientY;
+      held = imgs()[i]; // the screen that was touched, even if it changes by itself before the finger lifts
+    });
+    box.addEventListener("pointermove", function (ev) {
+      if (x0 === null || swiped || !ev.isPrimary) return;
+      var dx = ev.clientX - x0, dy = ev.clientY - y0;
+      if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { x0 = null; swiped = true; return; }
+      if (Math.abs(dx) > 28 && Math.abs(dx) > Math.abs(dy) * 1.2) { x0 = null; swiped = true; pick(i + (dx < 0 ? 1 : -1)); }
+    });
+    ["pointerup", "pointercancel", "pointerleave"].forEach(function (t) { box.addEventListener(t, function () { x0 = null; }); });
+    box.addEventListener("click", function (ev) {
+      var key = !ev.detail; // Enter / Space / screen reader
+      if (swiped && !key) return;
+      var d = ev.target.closest(".sc-dots button");
+      if (d) return pick([].indexOf.call(dots.children, d));
+      if (ev.target.closest(".sc-ph, .sc-go")) open(key ? imgs()[i] : held || imgs()[i]);
+    });
+    box.addEventListener("keydown", function (ev) {
+      var s = ev.key === "ArrowRight" ? 1 : ev.key === "ArrowLeft" ? -1 : 0; if (!s || ev.altKey || ev.ctrlKey || ev.metaKey) return;
+      ev.preventDefault(); pick(i + s);
+      if (document.activeElement && document.activeElement.parentNode === dots) dots.children[i].focus();
+    });
+    if ("IntersectionObserver" in window) { scSeen = new IntersectionObserver(function (en) { seen = en[en.length - 1].isIntersecting; }); scSeen.observe(box); }
+    plan(3000);
   }
 
   function reveal(root) {
