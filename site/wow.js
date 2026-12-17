@@ -204,6 +204,14 @@
     });
     return { intro: intro, secs: secs };
   }
+  // the clip's first frame sits next to it (steto-demo.mp4 → steto-demo.webp); clips uploaded from the admin („1792…-x.mp4”) have none
+  function demo(pr) {
+    if (!pr.demo) return "";
+    var poster = /(^|\/)[a-z][\w-]*-demo\.mp4$/i.test(pr.demo) ? pr.demo.replace(/mp4$/i, "webp") : C.list(pr.gallery)[0] || "";
+    return '<div class="xv-demo"><video src="' + e(C.asset(pr.demo)) + '"' + (poster ? ' poster="' + e(C.asset(poster)) + '"' : "") + ' muted loop playsinline preload="none" aria-label="' + e(pr.title + " – " + G.L("demo")) + '"></video>' +
+      '<button type="button" aria-label="' + e(G.L("demoBtn")) + '"><i>' + PLAY + "</i></button></div>";
+  }
+  var PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>';
   function projectPage(pr, i, list) {
     var imgs = [C.asset(pr.image)].concat(C.list(pr.gallery).map(C.asset)).filter(Boolean);
     if (!imgs.length && C.shot(pr.link)) imgs.push(C.shot(pr.link));
@@ -219,8 +227,8 @@
       ch.secs.map(function (s, k) {
         return '<section class="cs-sec"><span class="cs-n">' + String(k + 1).padStart(2, "0") + "</span><div><h3>" + e(s.h) + "</h3>" + C.paragraphs(s.t) + "</div></section>";
       }).join("") + "</div>" +
-      (imgs.length > 1 ? '<div class="cs-galhead"><span>' + G.L("screens") + "</span><small>" + (imgs.length - 1) + " · " + G.L("swipe") + " →</small></div>" +
-        '<div class="xv-gal">' + imgs.slice(1).map(function (s, k) { return '<img src="' + e(s) + '" alt="' + e(pr.title + " – " + G.L("screen") + " " + (k + 1)) + '" loading="lazy" data-rm>'; }).join("") + "</div>" : "") +
+      (imgs.length > 1 || pr.demo ? '<div class="cs-galhead"><span>' + G.L("screens") + "</span><small>" + (Math.max(0, imgs.length - 1) + (pr.demo ? 1 : 0)) + " · " + G.L("swipe") + " →</small></div>" +
+        '<div class="xv-gal">' + demo(pr) + imgs.slice(1).map(function (s, k) { return '<img src="' + e(s) + '" alt="' + e(pr.title + " – " + G.L("screen") + " " + (k + 1)) + '" loading="lazy" data-rm>'; }).join("") + "</div>" : "") +
       (nx ? '<div class="xv-body"><button class="cs-next" type="button" data-cs="next"><span class="cs-thumb">' + (nxImg ? '<img src="' + e(nxImg) + '" alt="" loading="lazy" data-rm>' : "<b>" + e(C.initials(nx.title)) + "</b>") +
         '</span><span class="cs-nt"><small>' + G.L("nextProject") + "</small><b>" + e(nx.title) + "</b></span><span class=\"cs-arrow\">" + I.right + "</span></button></div>" : "");
   }
@@ -229,6 +237,7 @@
   function csWire(list, onSwitch) {
     if (cs && cs.io) cs.io.disconnect();
     cs = { list: list, onSwitch: onSwitch, io: null };
+    if (window.Demo) Demo.wire(xv.content);
     var secs = xv.content.querySelectorAll(".cs-sec, .cs-galhead, .xv-gal, .cs-next");
     if (!reduce && "IntersectionObserver" in window) {
       cs.io = new IntersectionObserver(function (en) { en.forEach(function (x) { if (x.isIntersecting) { x.target.classList.add("in"); cs.io.unobserve(x.target); } }); }, { root: xv.scroll, threshold: .12 });

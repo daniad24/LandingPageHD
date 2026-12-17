@@ -45,14 +45,22 @@ function chapters(text) {
 }
 
 const T = {
-  ro: { kicker: 'Studiu de caz', open: 'Deschide site-ul', all: 'Toate proiectele', next: 'Proiectul următor', screens: 'Capturi de ecran', screen: 'captura',
+  ro: { kicker: 'Studiu de caz', open: 'Deschide site-ul', all: 'Toate proiectele', next: 'Proiectul următor', screens: 'Capturi de ecran', screen: 'captura', demo: 'demo animat', demoBtn: 'Pornește sau oprește demo-ul',
     back: 'Înapoi la site', other: 'English', cv: 'Descarcă CV', portfolio: 'Portofoliu (PDF)', contact: 'Scrie-mi', onsite: 'Vezi pe site' },
-  en: { kicker: 'Case study', open: 'Open website', all: 'All projects', next: 'Next project', screens: 'Screenshots', screen: 'screenshot',
+  en: { kicker: 'Case study', open: 'Open website', all: 'All projects', next: 'Next project', screens: 'Screenshots', screen: 'screenshot', demo: 'animated demo', demoBtn: 'Play or pause the demo',
     back: 'Back to the site', other: 'Română', cv: 'Download CV', portfolio: 'Portfolio (PDF)', contact: 'Email me', onsite: 'See it on the site' }
 };
 const ARROW = '<svg viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const RIGHT = '<svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const LEFT = '<svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+// same markup as demo() in wow.js; site/demo.js plays it
+function demo(pr, t, up) {
+  if (!pr.demo) return '';
+  const poster = /(^|\/)[a-z][\w-]*-demo\.mp4$/i.test(pr.demo) ? pr.demo.replace(/mp4$/i, 'webp') : (pr.gallery || [])[0] || '';
+  const at = u => esc(/^https?:\/\//.test(u) ? u : up + u);
+  return `<div class="xv-demo"><video src="${at(pr.demo)}"${poster ? ` poster="${at(poster)}"` : ''} muted loop playsinline preload="none" aria-label="${esc(pr.title + ' – ' + t.demo)}"></video><button type="button" aria-label="${t.demoBtn}"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></i></button></div>`;
+}
 
 function page(c, list, i, lang, hasOg) {
   const t = T[lang], pr = list[i], s = slug(pr.title), p = c.profile || {};
@@ -115,13 +123,13 @@ ${(pr.tags || []).length ? '<div class="chips">' + pr.tags.map(x => '<span>' + e
 ${ch.intro.length ? '<div class="cs-intro">' + P(ch.intro.join('\n\n')) + '</div>' : ''}
 ${ch.secs.map((x, k) => `<section class="cs-sec"><span class="cs-n">${String(k + 1).padStart(2, '0')}</span><div><h2>${esc(x.h)}</h2>${P(x.t)}</div></section>`).join('\n')}
 </article>
-${imgs.length > 1 ? `<div class="cs-galhead"><span>${t.screens}</span><small>${imgs.length - 1} →</small></div>
-<div class="xv-gal">${imgs.slice(1).map((im, k) => `<img src="${up}${esc(im)}" alt="${esc(pr.title + ' – ' + t.screen + ' ' + (k + 1))}" loading="lazy">`).join('')}</div>` : ''}
+${imgs.length > 1 || pr.demo ? `<div class="cs-galhead"><span>${t.screens}</span><small>${Math.max(0, imgs.length - 1) + (pr.demo ? 1 : 0)} →</small></div>
+<div class="xv-gal">${demo(pr, t, up)}${imgs.slice(1).map((im, k) => `<img src="${up}${esc(im)}" alt="${esc(pr.title + ' – ' + t.screen + ' ' + (k + 1))}" loading="lazy">`).join('')}</div>` : ''}
 ${nx ? `<div class="xv-body"><a class="cs-next" href="../${lang === 'en' ? '../' + slug(nx.title) + '/en/' : slug(nx.title) + '/'}"><span class="cs-thumb">${nx.image ? `<img src="${up}${esc(nx.image)}" alt="" loading="lazy">` : '<b>' + esc(nx.title.charAt(0)) + '</b>'}</span><span class="cs-nt"><small>${t.next}</small><b>${esc(nx.title)}</b></span><span class="cs-arrow">${RIGHT}</span></a></div>` : ''}
 </main>
 <footer class="foot"><span>© ${new Date().getFullYear()} ${esc(p.name)}</span><a href="${up}${lang === 'en' ? '?lang=en' : ''}#contact">${t.contact}</a></footer>
 </div>
-</body>
+${pr.demo ? `<script src="${up}site/demo.js"></script>\n` : ''}</body>
 </html>
 `;
 }

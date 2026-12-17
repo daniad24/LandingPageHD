@@ -115,6 +115,7 @@
         "assets/uploads/eta-03-preturi.webp",
         "assets/uploads/eta-04-programare.webp"
       ],
+      "demo": "assets/uploads/eta-demo.mp4",
       "hidden": false,
       "featured": false
     },
@@ -135,6 +136,7 @@
         "assets/uploads/spitale-ecran-spital.webp",
         "assets/uploads/spitale-ecran-comparatie.webp"
       ],
+      "demo": "assets/uploads/spitale-demo.mp4",
       "hidden": false,
       "featured": true
     },
@@ -150,6 +152,7 @@
       "link": "https://sanitas.husanudaniel.ro",
       "image": "assets/uploads/1792232812369-sanitas-16x10.webp",
       "gallery": [],
+      "demo": "",
       "hidden": true,
       "featured": false
     },
@@ -170,6 +173,7 @@
         "assets/uploads/steto-03-tinta.webp",
         "assets/uploads/steto-04-grila.webp"
       ],
+      "demo": "assets/uploads/steto-demo.mp4",
       "hidden": false,
       "featured": false
     },
@@ -192,6 +196,7 @@
         "assets/uploads/garaj-06-costuri.webp",
         "assets/uploads/garaj-07-garajul-meu.webp"
       ],
+      "demo": "assets/uploads/garaj-demo.mp4",
       "hidden": false,
       "featured": false
     }
