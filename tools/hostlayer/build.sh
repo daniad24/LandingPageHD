@@ -8,6 +8,9 @@ OUT=${1:?folder}
 cd "$(git rev-parse --show-toplevel)"
 ALLOW=(index.html 404.html content.json content.en.json robots.txt sitemap.xml 'googleef*.html'
        site assets admin proiecte inel ig in qr)
+# Once /panou/ replaces the old admin on the hosting: set NO_ADMIN=1 in deploy.yml (and turn on the /admin/ → /panou/
+# redirect in public.htaccess). Not on yet: the GitHub Pages admin keeps working either way.
+if [ "${NO_ADMIN:-}" = 1 ]; then KEEP=(); for x in "${ALLOW[@]}"; do [ "$x" = admin ] || KEEP+=("$x"); done; ALLOW=("${KEEP[@]}"); fi
 [ -e "$OUT" ] && [ -n "$(ls -A "$OUT")" ] && { echo "build: $OUT is not empty" >&2; exit 1; }
 mkdir -p "$OUT"
 git ls-files -z -- "${ALLOW[@]}" | tar --null -T - -cf - | tar -xf - -C "$OUT"
