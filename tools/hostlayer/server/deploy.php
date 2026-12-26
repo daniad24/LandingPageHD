@@ -8,7 +8,9 @@
  *   X-HD-Time (unix seconds), X-HD-Nonce (32 hex), X-HD-Action (deploy | rollback | check),
  *   X-HD-Signature = hex HMAC-SHA256(key, "v1\n" time "\n" nonce "\n" action "\n" sha256hex(body))
  * The key is in husanudaniel/private/deploy.key (outside the web root). Without it, every request is refused.
- * Replies are JSON {ok, code, …} with short generic codes, never paths or details.
+ * Replies are JSON {ok, code, …} with short generic codes, never paths or details. When an upload or rollback fails:
+ *   snapshot-failed = nothing was changed; …-failed-restored = the site is exactly as before (checked by hash);
+ *   …-failed-partial = some files could not be put back (logged; the snapshot stays in private/previous).
  */
 declare(strict_types=1);
 
@@ -96,7 +98,10 @@ function readManifest(string $f): array
 
 function writeAtomic(string $f, string $data): void
 {
-    if (file_put_contents("$f.tmp", $data) === false || !rename("$f.tmp", $f)) throw new RuntimeException('write');
+    if (@file_put_contents("$f.tmp", $data) === false || !@rename("$f.tmp", $f)) {
+        if (is_file("$f.tmp")) @unlink("$f.tmp");
+        throw new RuntimeException('write');
+    }
 }
 
 function ordered(array $paths): array
@@ -106,64 +111,123 @@ function ordered(array $paths): array
     return array_merge($rest, array_values(array_intersect(LAST, $paths)));
 }
 
-/* Puts the files of $stage (listed in $new) into the web root, removes what $old had and $new has not.
-   Each file is swapped with one rename, so a visitor sees either the old or the new file, never half of one;
-   index.html comes last. Before that, the version now online is kept in private/previous for a rollback. */
-function apply(string $stage, array $new, array $old, string $pub, string $priv): array
+final class Failed extends RuntimeException
 {
-    // nothing differs (same package again): keep the previous version as it is, so a rollback still goes one step back
-    $same = $new['files'] == $old['files'];
-    foreach ($new['files'] as $p => $h) $same = $same && is_file("$pub/$p");
-    if ($same) {
-        writeAtomic("$priv/deployed.json", json_encode($new, JSON_UNESCAPED_SLASHES));
+    public function __construct(public readonly string $why) { parent::__construct($why); }
+}
+
+/* Puts the files of $stage (listed in $new) into the web root and removes the files $old had and $new has not.
+   1. Snapshot: every file this run will touch, plus the whole version now online, is linked (or copied) into
+      private/previous.tmp and checked by hash; then it becomes private/previous, while the older previous waits in
+      private/previous.old. If this step fails, nothing at all has changed: code snapshot-failed.
+   2. Each new or changed file is swapped in with one rename (a visitor gets the old or the new file, never half),
+      index.html last; then the files that are gone are removed. Every step is written to a journal.
+   3. deployed.json is written (atomically).
+   If 2 or 3 fails, exactly the journaled steps are undone from the snapshot and every touched file is compared by
+   hash with what was there before: <kind>-failed-restored when all matches, <kind>-failed-partial when not (then the
+   snapshot is kept in private/previous so nothing is lost). Returns [changed, removed]. */
+function apply(string $stage, array $new, array $old, string $pub, string $priv, string $kind): array
+{
+    $put = [];
+    foreach (ordered(array_keys($new['files'])) as $p) {
+        if (($old['files'][$p] ?? null) !== $new['files'][$p] || !is_file("$pub/$p")) $put[] = $p;
+    }
+    $gone = array_values(array_filter(array_diff(array_keys($old['files']), array_keys($new['files'])),
+        fn($p) => is_file("$pub/$p") && !is_link("$pub/$p")));
+    if (!$put && !$gone) {   // same version again: keep previous as it is, so a rollback still goes one step back
+        try { writeAtomic("$priv/deployed.json", json_encode($new, JSON_UNESCAPED_SLASHES)); } catch (Throwable) {}
         return [0, 0];
     }
-    // 1. keep the current version (hard links: no copy, the old content survives the rename below)
-    $tmp = "$priv/previous.tmp";
-    rrm($tmp);
-    mkdirs($tmp);
-    foreach ($old['files'] as $p => $h) {
-        if (!is_file("$pub/$p") || is_link("$pub/$p")) continue;
-        mkdirs(dirname("$tmp/$p"));
-        if (!@link("$pub/$p", "$tmp/$p") && !copy("$pub/$p", "$tmp/$p")) throw new RuntimeException('snapshot');
-    }
-    writeAtomic("$tmp/.manifest.json", json_encode($old, JSON_UNESCAPED_SLASHES));
-    rrm("$priv/previous");
-    if (!rename($tmp, "$priv/previous")) throw new RuntimeException('snapshot');
 
-    // 2. new and changed files, index.html last
-    $changed = 0;
-    foreach (ordered(array_keys($new['files'])) as $p) {
-        if (($old['files'][$p] ?? null) === $new['files'][$p] && is_file("$pub/$p")) continue;
-        mkdirs(dirname("$pub/$p"));
-        if (is_dir("$pub/$p") || is_link("$pub/$p")) throw new RuntimeException('conflict');
-        if (!rename("$stage/$p", "$pub/$p")) throw new RuntimeException('rename');
-        @chmod("$pub/$p", 0644);
-        $changed++;
+    // 1. snapshot
+    $tmp = "$priv/previous.tmp";
+    $prev = "$priv/previous";
+    $aside = "$priv/previous.old";
+    $pre = [];   // path => sha256 before this run, or null when the file did not exist
+    try {
+        rrm($tmp);
+        rrm($aside);
+        if (file_exists($tmp) || file_exists($aside)) throw new RuntimeException('leftover');
+        mkdirs($tmp);
+        foreach (array_unique(array_merge(array_keys($old['files']), $put)) as $p) {
+            $src = "$pub/$p";
+            if (!is_file($src) || is_link($src)) { $pre[$p] = null; continue; }
+            mkdirs(dirname("$tmp/$p"));
+            if (!@link($src, "$tmp/$p") && !@copy($src, "$tmp/$p")) throw new RuntimeException('copy');
+            $h = hash_file('sha256', "$tmp/$p");
+            if ($h === false || $h !== hash_file('sha256', $src)) throw new RuntimeException('verify');
+            $pre[$p] = $h;
+        }
+        writeAtomic("$tmp/.manifest.json", json_encode($old, JSON_UNESCAPED_SLASHES));
+        if (is_dir($prev) && !@rename($prev, $aside)) throw new RuntimeException('aside');
+        if (!@rename($tmp, $prev)) {
+            if (is_dir($aside) && !@rename($aside, $prev)) logline('previous-lost');
+            throw new RuntimeException('swap');
+        }
+    } catch (Throwable) {
+        rrm($tmp);
+        throw new Failed('snapshot-failed');
     }
-    // 3. files that are gone (only ones a deploy put there), then folders left empty
-    $removed = 0;
-    foreach (array_diff(array_keys($old['files']), array_keys($new['files'])) as $p) {
-        if (is_file("$pub/$p") && !is_link("$pub/$p") && @unlink("$pub/$p")) $removed++;
+
+    // 2. + 3.
+    $journal = [];
+    try {
+        foreach ($put as $p) {
+            mkdirs(dirname("$pub/$p"));
+            if (is_dir("$pub/$p") || is_link("$pub/$p")) throw new RuntimeException('conflict');
+            if (!@rename("$stage/$p", "$pub/$p")) throw new RuntimeException('rename');
+            $journal[] = $p;
+            @chmod("$pub/$p", 0644);
+        }
+        foreach ($gone as $p) {
+            if (!@unlink("$pub/$p")) throw new RuntimeException('unlink');
+            $journal[] = $p;
+        }
+        writeAtomic("$priv/deployed.json", json_encode($new, JSON_UNESCAPED_SLASHES));
+    } catch (Throwable) {
+        $left = undo($journal, $pre, $pub, $prev);
+        dropEmptyDirs(array_keys(array_filter($pre, fn($h) => $h === null)), $pub);
+        if ($left) {
+            logline("$kind-failed-partial", 'not-restored=' . count($left) . ' of ' . count($journal));
+            throw new Failed("$kind-failed-partial");   // snapshot stays in private/previous, older one in previous.old
+        }
+        rrm($prev);                                       // the version online is the same as before: so is previous
+        if (is_dir($aside) && !@rename($aside, $prev)) logline('previous-lost');
+        throw new Failed("$kind-failed-restored");
+    }
+    dropEmptyDirs($gone, $pub);
+    rrm($aside);
+    return [count($put), count($gone)];
+}
+
+/* Undoes the journaled steps, newest first, from the snapshot; returns the paths that do not match their hash from before. */
+function undo(array $journal, array $pre, string $pub, string $snap): array
+{
+    foreach (array_reverse($journal) as $p) {
+        $dst = "$pub/$p";
+        if ($pre[$p] === null) {
+            if (is_file($dst)) @unlink($dst);
+            continue;
+        }
+        $tmp = dirname($dst) . '/.restore-' . basename($dst);
+        if (@copy("$snap/$p", $tmp) && @rename($tmp, $dst)) continue;
+        @unlink($tmp);
+    }
+    $left = [];
+    foreach ($journal as $p) {
+        $now = is_file("$pub/$p") ? hash_file('sha256', "$pub/$p") : null;
+        if ($now !== $pre[$p]) $left[] = $p;
+    }
+    return $left;
+}
+
+function dropEmptyDirs(array $paths, string $pub): void
+{
+    foreach ($paths as $p) {
         for ($d = dirname($p); $d !== '.' && $d !== ''; $d = dirname($d)) {
             if (!@rmdir("$pub/$d")) break;   // only succeeds when empty
         }
     }
-    writeAtomic("$priv/deployed.json", json_encode($new, JSON_UNESCAPED_SLASHES));
-    return [$changed, $removed];
-}
-
-function restore(string $pub, string $priv, array $tried): void
-{
-    // after a failed apply: put back every file of the previous version and drop the new ones it did not have
-    $prev = readManifest("$priv/previous/.manifest.json");
-    foreach ($prev['files'] as $p => $h) {
-        if (!is_file("$priv/previous/$p")) continue;
-        @mkdirs(dirname("$pub/$p"));
-        @copy("$priv/previous/$p", "$pub/$p.restore") && @rename("$pub/$p.restore", "$pub/$p");
-    }
-    foreach (array_diff(array_keys($tried), array_keys($prev['files'])) as $p) @unlink("$pub/$p");
-    @writeAtomic("$priv/deployed.json", json_encode($prev, JSON_UNESCAPED_SLASHES));
 }
 
 // ---------------------------------------------------------------- request checks
@@ -232,13 +296,21 @@ rrm($stage);
 if ($a === 'rollback') {
     $prev = readManifest("$PRIV/previous/.manifest.json");
     if (!$prev['files']) fail(409, 'no-previous');
-    try {
+    try {   // a copy, so that the swap below never consumes the files of private/previous
         mkdirs($stage);
         foreach ($prev['files'] as $p => $h) {
             mkdirs(dirname("$stage/$p"));
-            if (!copy("$PRIV/previous/$p", "$stage/$p")) throw new RuntimeException('copy');
+            if (!@copy("$PRIV/previous/$p", "$stage/$p") || hash_file('sha256', "$stage/$p") !== $h) throw new RuntimeException('copy');
         }
-        [$changed, $removed] = apply($stage, $prev, $current, $PUB, $PRIV);
+    } catch (Throwable) {
+        rrm($stage);
+        fail(500, 'rollback-not-started');
+    }
+    try {
+        [$changed, $removed] = apply($stage, $prev, $current, $PUB, $PRIV, 'rollback');
+    } catch (Failed $e) {
+        rrm($stage);
+        fail(500, $e->why);
     } catch (Throwable) {
         rrm($stage);
         fail(500, 'rollback-failed');
@@ -305,11 +377,13 @@ $new['version'] = isset($new['files']['version.txt']) ? substr(trim((string)file
 $new['time'] = gmdate('Y-m-d\TH:i:s\Z');
 
 try {
-    [$changed, $removed] = apply($stage, $new, $current, $PUB, $PRIV);
-} catch (Throwable) {
-    restore($PUB, $PRIV, $new['files']);
+    [$changed, $removed] = apply($stage, $new, $current, $PUB, $PRIV, 'deploy');
+} catch (Failed $e) {
     rrm($stage);
-    fail(500, 'apply-failed-restored');
+    fail(500, $e->why);
+} catch (Throwable) {
+    rrm($stage);
+    fail(500, 'deploy-failed');
 }
 rrm($stage);
 logline('deployed', "version={$new['version']} files=" . count($new['files']) . " changed=$changed removed=$removed");
