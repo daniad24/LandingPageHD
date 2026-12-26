@@ -1,5 +1,6 @@
-# Uploads the site to the hosting (HostLayer) over FTPS. GitHub Pages keeps working as before: this only adds a copy.
-# Needs the repository secrets FTP_HOST, FTP_USER, FTP_PASSWORD; without them it does nothing and stays green.
+# Uploads the site to the hosting (HostLayer) as one signed zip over HTTPS (no FTP). GitHub Pages keeps working as before.
+# Needs the repository secrets DEPLOY_URL (https://…/_deploy/) and DEPLOY_KEY (made by: python3 tools/hostlayer/deploy.py new-key);
+# without them it does nothing and stays green. The receiver (tools/hostlayer/server/deploy.php) is installed once by hand.
 # Runs after every push to main, and after the CV / pages workflow (its own commits do not start other workflows).
 name: Upload to HostLayer
 on:
@@ -10,10 +11,11 @@ on:
     types: [completed]
   workflow_dispatch:
     inputs:
-      full:
-        description: "Upload every file again (not only what changed)"
-        type: boolean
-        default: false
+      action:
+        description: "deploy = upload main; rollback = put back the version before the last upload; check = only ask the server"
+        type: choice
+        options: [deploy, rollback, check]
+        default: deploy
 permissions:
   contents: read
 concurrency:
@@ -23,17 +25,18 @@ jobs:
   upload:
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 15
+    env:
+      ACTION: ${{ inputs.action || 'deploy' }}
     steps:
-      - name: Check the FTP settings
+      - name: Check the settings
         id: cfg
         env:
-          FTP_HOST: ${{ secrets.FTP_HOST }}
-          FTP_USER: ${{ secrets.FTP_USER }}
-          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          DEPLOY_URL: ${{ secrets.DEPLOY_URL }}
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
         run: |
-          if [ -z "$FTP_HOST" ] || [ -z "$FTP_USER" ] || [ -z "$FTP_PASSWORD" ]; then
-            echo "::notice title=HostLayer::FTP_HOST, FTP_USER or FTP_PASSWORD is not set yet: nothing was uploaded."
+          if [ -z "$DEPLOY_URL" ] || [ -z "$DEPLOY_KEY" ]; then
+            echo "::notice title=HostLayer::DEPLOY_URL or DEPLOY_KEY is not set yet: nothing was uploaded."
             echo "ready=false" >> "$GITHUB_OUTPUT"
           else
             echo "ready=true" >> "$GITHUB_OUTPUT"
@@ -42,18 +45,19 @@ jobs:
         if: steps.cfg.outputs.ready == 'true'
         with:
           ref: main # always the newest main (also after the CV workflow has added its commit)
-      - name: Install lftp
-        if: steps.cfg.outputs.ready == 'true'
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
-      - name: Build the site folder
-        if: steps.cfg.outputs.ready == 'true'
-        run: bash tools/hostlayer/build.sh "$RUNNER_TEMP/public"
-      - name: Upload
+      - name: Build the package
+        if: steps.cfg.outputs.ready == 'true' && env.ACTION == 'deploy'
+        run: |
+          bash tools/hostlayer/build.sh "$RUNNER_TEMP/public"
+          python3 tools/hostlayer/deploy.py pack "$RUNNER_TEMP/public" "$RUNNER_TEMP/site.zip" --version "$(git rev-parse HEAD)"
+      - name: Upload and check
         if: steps.cfg.outputs.ready == 'true'
         env:
-          FTP_HOST: ${{ secrets.FTP_HOST }}
-          FTP_USER: ${{ secrets.FTP_USER }}
-          LFTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
-          FTP_DIR: public
-          FULL: ${{ inputs.full && '1' || '' }}
-        run: bash tools/hostlayer/upload.sh "$RUNNER_TEMP/public"
+          DEPLOY_URL: ${{ secrets.DEPLOY_URL }}
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+        run: |
+          case "$ACTION" in
+            deploy)   python3 tools/hostlayer/deploy.py send "$RUNNER_TEMP/site.zip" ;;
+            rollback) python3 tools/hostlayer/deploy.py rollback ;;
+            check)    python3 tools/hostlayer/deploy.py check ;;
+          esac

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Builds the folder that goes on the hosting (HostLayer): only what the site serves, taken from git (tracked files only).
+# The server's own files (.htaccess, .user.ini, _deploy/) are not in it: they are installed once by hand (deploy.py first-time).
 # Usage, from the repo root: bash tools/hostlayer/build.sh <empty-or-new-folder>
 # Not copied: CLAUDE.md, README.md, tools/, designs/, .github/, CNAME, .gitignore (and anything else not listed below).
 set -euo pipefail
@@ -10,6 +11,5 @@ ALLOW=(index.html 404.html content.json content.en.json robots.txt sitemap.xml '
 [ -e "$OUT" ] && [ -n "$(ls -A "$OUT")" ] && { echo "build: $OUT is not empty" >&2; exit 1; }
 mkdir -p "$OUT"
 git ls-files -z -- "${ALLOW[@]}" | tar --null -T - -cf - | tar -xf - -C "$OUT"
-cp tools/hostlayer/htaccess "$OUT/.htaccess"
 for f in index.html content.json site/app.js 404.html; do [ -s "$OUT/$f" ] || { echo "build: $f missing" >&2; exit 1; }; done
 echo "build: $(find "$OUT" -type f | wc -l | tr -d ' ') files, $(du -sh "$OUT" | cut -f1) in $OUT"

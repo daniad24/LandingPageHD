@@ -1,8 +1,8 @@
-# Web root of husanudaniel.ro on HostLayer (copied as public/.htaccess by tools/hostlayer/build.sh).
+# Web root of husanudaniel.ro on HostLayer: husanudaniel/public/.htaccess, installed once by hand (deploy.py first-time); uploads never change it.
 # The Content-Security-Policy stays in the pages' <meta>: no CSP header here, so the two never disagree.
 
 Options -Indexes
-DirectoryIndex index.html
+DirectoryIndex index.html index.php
 ErrorDocument 404 /404.html
 AddDefaultCharset utf-8
 
