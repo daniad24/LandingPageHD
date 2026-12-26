@@ -1,0 +1,63 @@
+# Uploads the site to the hosting (HostLayer) as one signed zip over HTTPS (no FTP). GitHub Pages keeps working as before.
+# Needs the repository secrets DEPLOY_URL (https://…/_deploy/) and DEPLOY_KEY (made by: python3 tools/hostlayer/deploy.py new-key);
+# without them it does nothing and stays green. The receiver (tools/hostlayer/server/deploy.php) is installed once by hand.
+# Runs after every push to main, and after the CV / pages workflow (its own commits do not start other workflows).
+name: Upload to HostLayer
+on:
+  push:
+    branches: [main]
+  workflow_run:
+    workflows: ["Build CV, portfolio and project pages"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "deploy = upload main; rollback = put back the version before the last upload; check = only ask the server"
+        type: choice
+        options: [deploy, rollback, check]
+        default: deploy
+permissions:
+  contents: read
+concurrency:
+  group: hostlayer-upload
+  cancel-in-progress: false
+jobs:
+  upload:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      ACTION: ${{ inputs.action || 'deploy' }}
+    steps:
+      - name: Check the settings
+        id: cfg
+        env:
+          DEPLOY_URL: ${{ secrets.DEPLOY_URL }}
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+        run: |
+          if [ -z "$DEPLOY_URL" ] || [ -z "$DEPLOY_KEY" ]; then
+            echo "::notice title=HostLayer::DEPLOY_URL or DEPLOY_KEY is not set yet: nothing was uploaded."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.cfg.outputs.ready == 'true'
+        with:
+          ref: main # always the newest main (also after the CV workflow has added its commit)
+      - name: Build the package
+        if: steps.cfg.outputs.ready == 'true' && env.ACTION == 'deploy'
+        run: |
+          bash tools/hostlayer/build.sh "$RUNNER_TEMP/public"
+          python3 tools/hostlayer/deploy.py pack "$RUNNER_TEMP/public" "$RUNNER_TEMP/site.zip" --version "$(git rev-parse HEAD)"
+      - name: Upload and check
+        if: steps.cfg.outputs.ready == 'true'
+        env:
+          DEPLOY_URL: ${{ secrets.DEPLOY_URL }}
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+        run: |
+          case "$ACTION" in
+            deploy)   python3 tools/hostlayer/deploy.py send "$RUNNER_TEMP/site.zip" ;;
+            rollback) python3 tools/hostlayer/deploy.py rollback ;;
+            check)    python3 tools/hostlayer/deploy.py check ;;
+          esac

@@ -21,3 +21,6 @@
 .vscode/
 TestResults.xmlnode_modules/
 rad.json
+
+# key for the HostLayer upload (tools/hostlayer/deploy.py new-key)
+deploy.key
