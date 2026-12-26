@@ -1,0 +1,65 @@
+# Web root of husanudaniel.ro on HostLayer (copied as public/.htaccess by tools/hostlayer/build.sh).
+# The Content-Security-Policy stays in the pages' <meta>: no CSP header here, so the two never disagree.
+
+Options -Indexes
+DirectoryIndex index.html
+ErrorDocument 404 /404.html
+AddDefaultCharset utf-8
+
+<IfModule mod_mime.c>
+  AddType text/html .html
+  AddType text/css .css
+  AddType text/javascript .js
+  AddType application/json .json
+  AddType application/manifest+json .webmanifest
+  AddType image/webp .webp
+  AddType image/svg+xml .svg
+  AddType video/mp4 .mp4
+  AddType font/woff2 .woff2
+  AddType application/pdf .pdf
+  AddCharset utf-8 .html .css .js .json .xml .txt .webmanifest
+</IfModule>
+
+# files and folders that start with a dot (.htaccess, upload leftovers…) are never served
+<IfModule mod_authz_core.c>
+  <FilesMatch "^\.">
+    Require all denied
+  </FilesMatch>
+</IfModule>
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule (^|/)\.(?!well-known/) - [F,L]
+  # www → husanudaniel.ro
+  RewriteCond %{HTTP_HOST} ^www\.husanudaniel\.ro(:\d+)?$ [NC]
+  RewriteRule ^ https://husanudaniel.ro%{REQUEST_URI} [R=301,L]
+  # always HTTPS (also behind a proxy that says so)
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+</IfModule>
+
+<IfModule mod_setenvif.c>
+  SetEnvIfNoCase Host "^husanudaniel\.ro(:\d+)?$" HD_MAIN
+</IfModule>
+
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  # any other address (the test subdomain, the hosting's own names) stays out of Google
+  Header always set X-Robots-Tag "noindex, nofollow" env=!HD_MAIN
+
+  # file names have no version in them: pages, data, styles and scripts are checked again on every visit (cheap: 304)
+  <FilesMatch "\.(html|json|css|js|xml|txt|webmanifest)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+  <FilesMatch "\.pdf$">
+    Header set Cache-Control "public, max-age=3600"
+  </FilesMatch>
+  <FilesMatch "\.(webp|png|jpe?g|gif|svg|ico|mp4)$">
+    Header set Cache-Control "public, max-age=604800"
+  </FilesMatch>
+  <FilesMatch "\.(woff2?)$">
+    Header set Cache-Control "public, max-age=2592000"
+  </FilesMatch>
+</IfModule>

@@ -1,0 +1,59 @@
+# Uploads the site to the hosting (HostLayer) over FTPS. GitHub Pages keeps working as before: this only adds a copy.
+# Needs the repository secrets FTP_HOST, FTP_USER, FTP_PASSWORD; without them it does nothing and stays green.
+# Runs after every push to main, and after the CV / pages workflow (its own commits do not start other workflows).
+name: Upload to HostLayer
+on:
+  push:
+    branches: [main]
+  workflow_run:
+    workflows: ["Build CV, portfolio and project pages"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      full:
+        description: "Upload every file again (not only what changed)"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: hostlayer-upload
+  cancel-in-progress: false
+jobs:
+  upload:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check the FTP settings
+        id: cfg
+        env:
+          FTP_HOST: ${{ secrets.FTP_HOST }}
+          FTP_USER: ${{ secrets.FTP_USER }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          if [ -z "$FTP_HOST" ] || [ -z "$FTP_USER" ] || [ -z "$FTP_PASSWORD" ]; then
+            echo "::notice title=HostLayer::FTP_HOST, FTP_USER or FTP_PASSWORD is not set yet: nothing was uploaded."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.cfg.outputs.ready == 'true'
+        with:
+          ref: main # always the newest main (also after the CV workflow has added its commit)
+      - name: Install lftp
+        if: steps.cfg.outputs.ready == 'true'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+      - name: Build the site folder
+        if: steps.cfg.outputs.ready == 'true'
+        run: bash tools/hostlayer/build.sh "$RUNNER_TEMP/public"
+      - name: Upload
+        if: steps.cfg.outputs.ready == 'true'
+        env:
+          FTP_HOST: ${{ secrets.FTP_HOST }}
+          FTP_USER: ${{ secrets.FTP_USER }}
+          LFTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_DIR: public
+          FULL: ${{ inputs.full && '1' || '' }}
+        run: bash tools/hostlayer/upload.sh "$RUNNER_TEMP/public"
