@@ -22,7 +22,7 @@ Site personal de CV / prezentare / carte de vizită pentru **Daniel Husanu**, la
 - `admin/` – editor pentru telefon: scrie în `content.json` prin API-ul GitHub. Login cu utilizator + parolă (tokenul GitHub criptat în `admin/auth.json`, parolă ≥ 14 caractere), „ține-mă minte” 30 de zile, blocare după 30 min fără activitate. Filele: Panou (statistici GoatCounter, linkuri scurte, QR), Conținut, Cont.
 - Pagini proprii pentru proiecte: `proiecte/<slug>/` (RO) și `proiecte/<slug>/en/`, cu imagine de previzualizare `assets/og/<slug>.jpg` (1200×630) și `sitemap.xml`. Sunt **generate** de `node tools/build-pages.js` (nu le edita de mână); workflow-ul le refăce la fiecare schimbare de conținut.
 - Portofoliu PDF: șablon `designs/portfolio/` → `assets/cv/Daniel-Husanu-Portofoliu-RO.pdf` / `-Portfolio-EN.pdf`, generat de `tools/build-cv.js` odată cu CV-ul. Link sub caruselul de proiecte.
-- Previzualizare: `husanudaniel.ro/?preview` arată și ce e marcat `hidden` (ex. secțiunea `approach` – „Cum abordez o problemă”) și activează easter egg-ul („camera secretă”: 5 atingeri pe poza mică din bara de sus sau tastezi „daniel”). Fără `?preview`, vizitatorii nu le văd.
+- Previzualizare: `husanudaniel.ro/?preview` arată și secțiunea `approach` când e marcată `hidden` și activează easter egg-ul („camera secretă”: 5 atingeri pe poza mică din bara de sus sau tastezi „daniel”). Fără `?preview`, vizitatorii nu le văd. „Cum abordez o problemă” (`approach`) e publică din 26 dec. 2026; se ascunde din nou cu `approach.hidden: true`.
 - Carte de vizită (`/inel`, `?card`): card 3D care intră de jos, se înclină și se întoarce la atingere (spate: cod QR).
 - Linkuri scurte (pagini mici de redirecționare): `/inel` (NFC, deschide cartea de vizită), `/ig`, `/in`, `/qr`; marchează sursa vizitei pentru statistici.
 - `404.html`, `sitemap.xml`, `robots.txt`, `assets/` (poze în WebP; încărcările din admin ajung în `assets/uploads/`).
@@ -43,6 +43,6 @@ Proiecte afișate: EtaPro Cleaning, **Monitor spitale** (featured, în mijloc), 
 ## Deschis / de făcut
 - Date provizorii: telefon (generic), email `contact@husanudaniel.ro`, 0 recomandări, titlul postului de la AlfaTrust.
 - FormSubmit cere o confirmare prin email la primul mesaj.
-- În previzualizare, așteaptă decizia lui Daniel: secțiunea „Cum abordez o problemă” (`approach.hidden`), easter egg-ul.
+- În previzualizare, așteaptă decizia lui Daniel: easter egg-ul.
 - Idei: statistici pe `stats.husanudaniel.ro` (DNS), tile cu certificări/cursuri, Europass.
 - Nu acum: vibrații (haptics), PWA (inelele NFC duc doar la site).
