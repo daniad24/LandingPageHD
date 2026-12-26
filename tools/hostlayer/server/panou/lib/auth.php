@@ -275,7 +275,8 @@ function me(array $s, ?array $extra = null): array
 {
     $u = q('SELECT totp_on, recovery FROM users WHERE name = ?', [$s['user']])->fetch();
     return ($extra ?? []) + ['ok' => true, 'user' => $s['user'], 'csrf' => $s['csrf'], 'idle' => (int)$s['idle'],
-        'totp' => (bool)$u['totp_on'], 'recovery_left' => count(json_decode((string)$u['recovery'], true) ?: [])];
+        'totp' => (bool)$u['totp_on'], 'recovery_left' => count(json_decode((string)$u['recovery'], true) ?: []),
+        'unread' => (int)q("SELECT COUNT(*) FROM messages WHERE status = 'new'")->fetchColumn()];
 }
 
 function api_login(array $in): array

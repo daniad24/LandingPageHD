@@ -12,6 +12,9 @@ require __DIR__ . '/lib/core.php';
 require __DIR__ . '/lib/auth.php';
 require __DIR__ . '/lib/github.php';
 require __DIR__ . '/lib/content.php';
+require __DIR__ . '/lib/media.php';
+require __DIR__ . '/lib/messages.php';
+require __DIR__ . '/lib/dash.php';
 
 security_headers();
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
@@ -22,6 +25,14 @@ if (!is_https()) {
     out(['ok' => false, 'code' => 'https-required'], 403);
 }
 
+if ($a === 'file' && $method === 'GET') {   // a thumbnail for the panel (session needed, read-only)
+    try {
+        if (!configured()) throw new ApiError('not-configured', 503);
+        $s = require_user();
+        api_file();
+    } catch (ApiError $e) { out(['ok' => false, 'code' => $e->why], $e->status); }
+    catch (Throwable $e) { plog('error', get_class($e) . ' ' . basename($e->getFile()) . ':' . $e->getLine()); out(['ok' => false, 'code' => 'server-error'], 500); }
+}
 if ($a === '') {
     if ($method !== 'GET' && $method !== 'HEAD') out(['ok' => false, 'code' => 'method'], 405);
     header('Content-Type: text/html; charset=utf-8');
@@ -35,6 +46,8 @@ try {
     if (!configured()) throw new ApiError('not-configured', 503);
     sync_users();
     switch ($a) {
+        case 'contact':   // the site's contact form: public, no session
+            out(api_contact());
         case 'login':
             out(api_login(body_json(8192)));
         case 'login-code':
@@ -50,7 +63,7 @@ try {
     }
     $s = require_user();
     require_csrf($s);
-    $in = body_json();
+    $in = $a === 'upload' ? [] : body_json();
     $res = match ($a) {
         'account' => api_account($s),
         'password' => api_password($s, $in),
@@ -65,11 +78,18 @@ try {
         'status' => api_status($in),
         'history' => api_history(),
         'restore' => api_restore($s, $in),
+        'upload' => api_upload($s),
+        'media' => api_media(),
+        'media-delete' => api_media_delete($s, $in),
+        'messages' => api_messages($in),
+        'message-set' => api_message_set($in),
+        'message-delete' => api_message_delete($in),
+        'dash' => api_dash(),
         default => throw new ApiError('not-found', 404),
     };
     out($res);
 } catch (ApiError $e) {
-    out(['ok' => false, 'code' => $e->why] + $e->extra, $e->status);
+    out(['ok' => false, 'code' => $e->why] + $e->extra + ($a === 'contact' ? ['panou' => true] : []), $e->status);
 } catch (Throwable $e) {
     plog('error', get_class($e) . ' ' . basename($e->getFile()) . ':' . $e->getLine());
     out(['ok' => false, 'code' => 'server-error'], 500);
