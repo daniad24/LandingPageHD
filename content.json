@@ -202,14 +202,14 @@
     }
   ],
   "approach": {
-    "hidden": true,
+    "hidden": false,
     "title": "Cum abordez o problemă",
     "intro": "Nu încep cu tehnologia. Încep cu întrebarea „ce nu merge, de fapt?” și ajung la soluție doar după ce o înțeleg.",
     "steps": [
       {
         "title": "Ascult și pun întrebări",
         "text": "Vreau să înțeleg ce se întâmplă de fapt: cine are problema, cât de des apare și ce costă, în timp sau în bani.",
-        "example": "La Monitor spitale, sindicatul nu avea nevoie de „un site”, ci de cifre clare pentru negocieri."
+        "example": "La Monitor spitale nu era nevoie de «încă un site», ci de cifre clare, ușor de comparat."
       },
       {
         "title": "Găsesc cauza, nu doar simptomul",
@@ -224,7 +224,7 @@
       {
         "title": "Construiesc, verific, îmbunătățesc",
         "text": "Pornesc de la ceva mic care funcționează, îl verific cu oamenii care îl folosesc și îl îmbunătățesc după ce văd.",
-        "example": "Steto merge fără cont și fără internet: studentul deschide aplicația și învață imediat, oriunde."
+        "example": "StetoApp a pornit de la o nevoie simplă: grile pentru studenții la Medicină din România. A crescut apoi la peste 1.700 de grile, care merg și fără internet."
       }
     ]
   },
