@@ -104,8 +104,24 @@
     });
     return out;
   }
+  // Preview from the panel (/panou/ on the same site): the page is in its frame and gets the unsaved content from it
+  var PANOU = /[?&]panou-preview\b/.test(location.search) && window.parent !== window && (function () {
+    try { return window.parent.location.origin === location.origin && window.parent.location.pathname.indexOf("/panou/") === 0; } catch (e) { return false; }
+  })();
+  function fromPanel() {
+    return new Promise(function (resolve, reject) {
+      function on(e) {
+        if (e.origin !== location.origin || e.source !== window.parent || !e.data || e.data.type !== "panou-data") return;
+        window.removeEventListener("message", on); resolve([e.data.ro, e.data.en || {}]);
+      }
+      window.addEventListener("message", on);
+      window.parent.postMessage({ type: "panou-ready" }, location.origin);
+      setTimeout(function () { window.removeEventListener("message", on); reject(new Error("panel")); }, 6000);
+    });
+  }
   function loadBoth() {
     var en = fetch(BASE + "content.en.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; });
+    if (PANOU) return fromPanel().catch(function () { return Promise.all([load(), en]); });
     return Promise.all([load(), en]);
   }
   // entries marked "hidden": true in the admin stay saved but are not shown anywhere
@@ -118,5 +134,5 @@
   }
   window.CV = { I: I, esc: esc, list: list, safeUrl: safeUrl, asset: asset, paragraphs: paragraphs, lines: lines,
     logo: logo, cover: cover, shot: shot, initials: initials, tel: tel, wa: wa, socialIcon: socialIcon,
-    vcard: vcard, share: share, toast: toast, reveal: reveal, load: load, base: BASE, merge: merge, loadBoth: loadBoth, visible: visible };
+    vcard: vcard, share: share, toast: toast, reveal: reveal, load: load, base: BASE, merge: merge, loadBoth: loadBoth, visible: visible, panouPreview: PANOU };
 })();

@@ -6,6 +6,7 @@
   deploy.py rollback                                        put back the version that was online before the last upload
   deploy.py check                                           ask the receiver what it can do (PHP limits, zip, version)
   deploy.py first-time <site-folder> <out.zip>              zip to upload ONCE with the File Manager (no key inside)
+  deploy.py panou-package <out.zip>                         the panel (husanudaniel/public/panou/), to upload ONCE (no secret inside)
   deploy.py new-key [--repo OWNER/NAME] [--url URL] [--out FOLDER]
                                                             new key: stored as GitHub secret DEPLOY_KEY and written to
                                                             FOLDER/deploy.key for the server, never shown
@@ -32,7 +33,7 @@ def die(msg):
 
 def ok_path(p):
     """Same rule as the receiver: plain names, no dotfiles or '..', not _deploy, an allowed extension."""
-    if len(p) > 200 or not NAME.match(p) or p.split("/")[0].lower() == "_deploy":
+    if len(p) > 200 or not NAME.match(p) or p.split("/")[0].lower() in ("_deploy", "panou"):
         return False
     parts = p.rsplit("/", 1)[-1].lower().split(".")
     return len(parts) >= 2 and parts[-1] in EXT and all(m and not RISKY_MID.match(m) for m in parts[1:-1])
@@ -52,8 +53,8 @@ def site_files(folder):
     return root, files
 
 
-def add(z, arc, data, mode=0o644):
-    info = zipfile.ZipInfo(arc, FIXED_TIME)
+def add(z, arc, data, mode=0o644, when=FIXED_TIME):
+    info = zipfile.ZipInfo(arc, when)
     info.external_attr = (stat.S_IFREG | mode) << 16
     info.compress_type = zipfile.ZIP_STORED if arc.rsplit(".", 1)[-1].lower() in STORED else zipfile.ZIP_DEFLATED
     z.writestr(info, data)
@@ -185,6 +186,18 @@ def cmd_first_time(a):
     print("        it has no key: put deploy.key into husanudaniel/private/ yourself (deploy.py new-key makes it)")
 
 
+def cmd_panou_package(a):
+    src = HERE / "server" / "panou"
+    files = sorted(p for p in src.rglob("*") if p.is_file() and p.name != ".DS_Store")
+    with zipfile.ZipFile(a.out, "w") as z:
+        for p in files:
+            # the real time, not FIXED_TIME: PHP's opcache notices a changed .php by its date, so an update
+            # unpacked over the old files with the same date would keep running the old code
+            add(z, "husanudaniel/public/panou/" + str(p.relative_to(src)).replace(os.sep, "/"), p.read_bytes(), when=time.localtime(p.stat().st_mtime)[:6])
+    print(f"deploy: panel package with {len(files)} files in {a.out}")
+    print("        no secret inside: the account comes from panou-setup.py (private/panou.json)")
+
+
 def cmd_new_key(a):
     out = Path(os.path.expanduser(a.out))
     target = out / "deploy.key"
@@ -220,6 +233,7 @@ def main():
     x = s.add_parser("rollback"); x.add_argument("--no-verify", action="store_true"); x.set_defaults(fn=cmd_rollback)
     x = s.add_parser("check"); x.set_defaults(fn=cmd_check)
     x = s.add_parser("first-time"); x.add_argument("folder"); x.add_argument("out"); x.set_defaults(fn=cmd_first_time)
+    x = s.add_parser("panou-package"); x.add_argument("out"); x.set_defaults(fn=cmd_panou_package)
     x = s.add_parser("new-key"); x.add_argument("--repo", default="daniad24/LandingPageHD"); x.add_argument("--url")
     x.add_argument("--out", default="~/Desktop/husanudaniel-cheie"); x.add_argument("--force", action="store_true")
     x.set_defaults(fn=cmd_new_key)

@@ -66,7 +66,7 @@ function bytes(string $v): int
 function okPath(string $p): bool
 {
     if (strlen($p) > 200 || !preg_match('#^[A-Za-z0-9_@+-][A-Za-z0-9._@+-]*(/[A-Za-z0-9_@+-][A-Za-z0-9._@+-]*)*$#D', $p)) return false;
-    if (strtolower(explode('/', $p)[0]) === '_deploy') return false;
+    if (in_array(strtolower(explode('/', $p)[0]), ['_deploy', 'panou'], true)) return false;   // installed by hand, never by an upload
     $parts = explode('.', strtolower(basename($p)));
     if (count($parts) < 2 || !in_array(end($parts), EXT, true)) return false;
     foreach (array_slice($parts, 1, -1) as $mid) {
@@ -287,6 +287,12 @@ if ($a === 'check') {
         'version' => $current['version'],
         'files' => count($current['files']),
         'rollback' => is_file("$PRIV/previous/.manifest.json"),
+        // what the panel (/panou/) needs
+        'sqlite' => class_exists('PDO') && in_array('sqlite', PDO::getAvailableDrivers(), true),
+        'gd_webp' => function_exists('imagewebp'),
+        'curl' => function_exists('curl_init'),
+        'fileinfo' => function_exists('finfo_buffer'),
+        'mail' => function_exists('mail'),
     ]);
 }
 
@@ -337,7 +343,7 @@ for ($i = 0; $bad === null && $i < $z->numFiles; $i++) {
     $st = $z->statIndex($i);
     $name = (string)($st['name'] ?? '');
     if ($name !== '' && str_ends_with($name, '/')) {               // a folder entry: only checked
-        if (!preg_match('#^([A-Za-z0-9_@+-][A-Za-z0-9._@+-]*/)+$#D', $name) || stripos($name, '_deploy/') === 0) $bad = 'bad-path';
+        if (!preg_match('#^([A-Za-z0-9_@+-][A-Za-z0-9._@+-]*/)+$#D', $name) || stripos($name, '_deploy/') === 0 || stripos($name, 'panou/') === 0) $bad = 'bad-path';
         continue;
     }
     if (!okPath($name)) { $bad = 'bad-path'; break; }
