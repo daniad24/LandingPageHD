@@ -1,0 +1,78 @@
+<?php
+/*
+ * Panou: the admin of husanudaniel.ro, on the server (husanudaniel/public/panou/). Installed by hand, never by an upload.
+ * Secrets, account, sessions, passkeys: husanudaniel/private/ (panou.json from tools/hostlayer/panou-setup.py, panou.sqlite).
+ * GET /panou/ = the page; POST /panou/?a=<action> = JSON API (session cookie + X-CSRF on everything after sign-in).
+ */
+declare(strict_types=1);
+define('PANOU', 1);
+define('PUB', dirname(__DIR__));
+define('PRIV', dirname(PUB) . '/private');
+require __DIR__ . '/lib/core.php';
+require __DIR__ . '/lib/auth.php';
+require __DIR__ . '/lib/passkey.php';
+require __DIR__ . '/lib/github.php';
+
+security_headers();
+$method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+$a = is_string($_GET['a'] ?? null) ? $_GET['a'] : '';
+
+if (!is_https()) {
+    if ($method === 'GET' && $a === '') { header('Location: https://' . preg_replace('/[^A-Za-z0-9.:-]/', '', (string)($_SERVER['HTTP_HOST'] ?? '')) . PATH, true, 301); exit; }
+    out(['ok' => false, 'code' => 'https-required'], 403);
+}
+
+if ($a === '') {
+    if ($method !== 'GET' && $method !== 'HEAD') out(['ok' => false, 'code' => 'method'], 405);
+    header('Content-Type: text/html; charset=utf-8');
+    readfile(__DIR__ . '/shell.html');
+    exit;
+}
+if ($method !== 'POST') out(['ok' => false, 'code' => 'method'], 405);
+
+try {
+    if (!class_exists('PDO') || !in_array('sqlite', PDO::getAvailableDrivers(), true)) throw new ApiError('no-sqlite', 500);
+    if (!configured()) throw new ApiError('not-configured', 503);
+    sync_users();
+    switch ($a) {   // before sign-in
+        case 'me': out(api_me());
+        case 'login': out(api_login(body_json(8192)));
+        case 'login-code': out(api_login_code(body_json(8192)));
+        case 'passkey-login-begin': out(api_passkey_login_begin());
+        case 'passkey-login': out(api_passkey_login(body_json(32768)));
+        case 'logout':
+            same_origin();
+            forget_this_device();   // "Ieși" means out: the next visit asks again, even on a remembered device
+            end_session();
+            out(['ok' => true]);
+    }
+    $s = require_user();
+    require_csrf($s);
+    $in = body_json(65536);
+    $res = match ($a) {
+        'account' => api_account($s),
+        'reauth-password' => api_reauth_password($s, $in),
+        'reauth-passkey-begin' => api_passkey_reauth_begin($s),
+        'reauth-passkey' => api_passkey_reauth($s, $in),
+        'passkey-add-begin' => api_passkey_add_begin($s),
+        'passkey-add' => api_passkey_add($s, $in),
+        'passkey-rename' => api_passkey_rename($s, $in),
+        'passkey-remove' => api_passkey_remove($s, $in),
+        'password' => api_password($s, $in),
+        'totp-begin' => api_totp_begin($s),
+        'totp-enable' => api_totp_enable($s, $in),
+        'totp-disable' => api_totp_disable($s),
+        'recovery-new' => api_recovery_new($s),
+        'device-revoke' => api_device_revoke($s, $in),
+        'logout-all' => api_logout_all($s),
+        'token-set' => api_token_set($s, $in),
+        'github-check' => api_github_check(),
+        default => throw new ApiError('not-found', 404),
+    };
+    out($res);
+} catch (ApiError $e) {
+    out(['ok' => false, 'code' => $e->why] + $e->extra, $e->status);
+} catch (Throwable $e) {
+    plog('error', get_class($e) . ' ' . basename($e->getFile()) . ':' . $e->getLine());
+    out(['ok' => false, 'code' => 'server-error'], 500);
+}

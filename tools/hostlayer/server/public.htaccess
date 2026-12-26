@@ -37,6 +37,8 @@ AddDefaultCharset utf-8
   RewriteCond %{HTTPS} !=on
   RewriteCond %{HTTP:X-Forwarded-Proto} !=https
   RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+  # the old admin → the new panel. OFF until /panou/ is in use (and NO_ADMIN=1 in deploy.yml). To turn on, remove the #:
+  # RewriteRule ^admin(/.*)?$ https://%{HTTP_HOST}/panou/ [R=302,L]
 </IfModule>
 
 <IfModule mod_setenvif.c>
