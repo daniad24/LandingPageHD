@@ -50,7 +50,12 @@ AddDefaultCharset utf-8
   Header always set X-Robots-Tag "noindex, nofollow" env=!HD_MAIN
 
   # file names have no version in them: pages, data, styles and scripts are checked again on every visit (cheap: 304)
-  <FilesMatch "\.(html|json|css|js|xml|txt|webmanifest)$">
+  # no-transform on pages: the hosting's page optimizer must not rewrite them (it swaps icons, minifies and could
+  # combine or inline the scripts, which the Content-Security-Policy forbids). Its panel switches are left alone.
+  <FilesMatch "\.html$">
+    Header set Cache-Control "no-cache, no-transform"
+  </FilesMatch>
+  <FilesMatch "\.(json|css|js|xml|txt|webmanifest)$">
     Header set Cache-Control "no-cache"
   </FilesMatch>
   <FilesMatch "\.pdf$">
