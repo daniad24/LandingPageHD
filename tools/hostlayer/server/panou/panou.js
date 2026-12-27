@@ -45,8 +45,7 @@
     "bad-login-code": "Parola sau codul nu e corect.", "weak-password": "Parola nouă trebuie să aibă cel puțin 14 caractere.",
     "csrf": "Sesiunea nu mai e validă. Reîncarcă pagina.", "origin": "Cererea a fost refuzată.", "login": "Te rog să intri din nou.",
     "not-configured": "Panoul nu e configurat încă pe server (lipsește private/panou.json).", "no-sqlite": "Serverului îi lipsește SQLite (pdo_sqlite).",
-    "github-unreachable": "GitHub nu răspunde acum. Încearcă din nou peste un minut.", "github-denied": "GitHub a refuzat tokenul (expirat sau fără drepturi pe repo).",
-    "github-error": "GitHub a răspuns cu o eroare.", "github-config": "Configurarea GitHub de pe server nu e validă.", "bad-token": "Tokenul nu e bun: nu poate scrie în repo-ul site-ului sau are altă formă.",
+    "bad-token": "Tokenul nu are forma potrivită.",
     "totp-expired": "Configurarea a expirat. Pornește din nou.", "server-error": "Eroare pe server. Încearcă din nou.", "not-found": "Nu există.",
     "https-required": "Panoul merge doar prin HTTPS.", "passkey-failed": "Passkey-ul n-a fost acceptat.", "passkey-expired": "A durat prea mult. Încearcă din nou.",
     "passkey-exists": "Passkey-ul acesta e deja adăugat.", "no-passkey": "Nu ai niciun passkey.", "too-many": "Prea multe passkey-uri."
@@ -313,7 +312,7 @@
       clear(box);
       if (!j.ok) { box.appendChild(h("p", { class: "err", role: "alert", text: msg(j) })); return; }
       S.totp = j.totp; S.passkeys = j.passkey_list.length;
-      add(box, [passkeysCard(j), passwordCard(j), devicesCard(j), tokensCard(), loginsCard(j)]);
+      add(box, [passkeysCard(j), passwordCard(j), devicesCard(j), statsCard(), loginsCard(j)]);
     });
   }
 
@@ -445,30 +444,20 @@
       } }, "Ieși de peste tot"));
   }
 
-  function tokensCard() {
-    var c = h("section", { class: "card pad" }, h("h2", { text: "Legături cu alte servicii" }),
-      h("p", { class: "muted small", text: "Tokenurile stau doar pe server. Nu se afișează niciodată; le poți doar înlocui." }));
-    var status = h("p", { class: "small", "aria-live": "polite" });
-    function replace(kind, label) {
-      var id = uid(), inp = h("input", { id: id, type: "password", autocomplete: "off", spellcheck: "false" });
-      dialog("Token nou: " + label, [h("label", { for: id, text: "Lipește tokenul" }), inp,
-        kind === "github" ? h("p", { class: "small muted", text: "Fine-grained, doar pentru repo-ul LandingPageHD: Contents (citire și scriere), Actions (citire). Îl verific înainte să-l păstrez." }) : null],
-        [{ label: "Anulează", value: null }, { label: "Înlocuiește", value: true, primary: true }]).then(function (v) {
-        if (!v || !inp.value.trim()) return;
-        secure("token-set", { kind: kind, token: inp.value.trim() }).then(function (r) {
-          if (!r.ok) { if (r.code !== "cancelled") toast(msg(r), true); return; }
-          toast("Tokenul a fost înlocuit.");
-        });
-      });
-    }
-    add(c, [h("div", { class: "row-btns" },
+  function statsCard() {
+    return h("section", { class: "card pad" }, h("h2", { text: "Statistici" }),
+      h("p", { class: "muted small", text: "Opțional: un token GoatCounter, pentru cifrele de vizite. Stă doar pe server și nu se afișează niciodată; îl poți doar înlocui." }),
       h("button", { type: "button", class: "btn small-btn", onclick: function () {
-        status.textContent = "Verific…";
-        api("github-check").then(function (r) { status.textContent = r.ok ? "GitHub: merge (main la " + r.head + ")." : msg(r); });
-      } }, "Verifică GitHub"),
-      h("button", { type: "button", class: "btn small-btn", onclick: function () { replace("github", "GitHub"); } }, "Înlocuiește tokenul GitHub"),
-      h("button", { type: "button", class: "btn small-btn", onclick: function () { replace("goatcounter", "GoatCounter"); } }, "Înlocuiește tokenul GoatCounter")), status]);
-    return c;
+        var id = uid(), inp = h("input", { id: id, type: "password", autocomplete: "off", spellcheck: "false" });
+        dialog("Token GoatCounter", [h("label", { for: id, text: "Lipește tokenul" }), inp],
+          [{ label: "Anulează", value: null }, { label: "Salvează", value: true, primary: true }]).then(function (v) {
+          if (!v || !inp.value.trim()) return;
+          secure("token-set", { kind: "goatcounter", token: inp.value.trim() }).then(function (r) {
+            if (!r.ok) { if (r.code !== "cancelled") toast(msg(r), true); return; }
+            toast("Tokenul a fost salvat.");
+          });
+        });
+      } }, "Pune sau înlocuiește tokenul GoatCounter"));
   }
 
   function loginsCard(j) {

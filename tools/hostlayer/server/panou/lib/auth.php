@@ -73,26 +73,48 @@ function sync_users(): void
     }
 }
 
-/* ---------------------------------------------------------------- growing delay per IP and per account */
+/* ---------------------------------------------------------------- growing delay
+   Password sign-in counts per address and per account. Anyone can fill those with wrong passwords, and behind the
+   hosting's CDN every visitor may even have the same address, so the other ways in never look at them:
+   a passkey counts only its own failed signatures, confirming again counts only inside its own session. */
 
-function wait_seconds(string $user): int
+function password_keys(string $user): array
+{
+    $keys = [['ip', client_ip()]];
+    if ($user !== '') $keys[] = ['user', mb_strtolower($user)];
+    return $keys;
+}
+
+/* its own counter; "scope:" cannot be an address (client_ip keeps only hex digits, dots and colons) nor come from a form */
+function scope_key(string $kind, string $id): array
+{
+    return [['ip', "scope:$kind:$id"]];
+}
+
+function wait_seconds(array $keys): int
 {
     $since = now() - 3600;
     $wait = 0;
-    $keys = [['ip', client_ip()]];
-    if ($user !== '') $keys[] = ['user', mb_strtolower($user)];
     foreach ($keys as [$col, $val]) {
         $r = q("SELECT COUNT(*) AS n, MAX(at) AS last FROM attempts WHERE $col = ? AND ok = 0 AND at > ?
-                AND at > COALESCE((SELECT MAX(at) FROM attempts WHERE $col = ? AND ok = 1), 0)", [$val, $since, $val])->fetch();
+                AND id > COALESCE((SELECT MAX(id) FROM attempts WHERE $col = ? AND ok = 1), 0)", [$val, $since, $val])->fetch();
         $n = (int)$r['n'];
-        if ($n >= 3) $wait = max($wait, (int)$r['last'] + min(2 ** ($n - 2), 900) - now());
+        if ($n >= 3) $wait = max($wait, (int)$r['last'] + min(2 ** min($n - 2, 10), 900) - now());
     }
     return max(0, $wait);
 }
 
-function record_attempt(string $user, bool $ok): void
+function require_no_wait(array $keys): void
 {
-    q('INSERT INTO attempts (ip, user, at, ok) VALUES (?, ?, ?, ?)', [client_ip(), mb_strtolower($user), now(), $ok ? 1 : 0]);
+    $wait = wait_seconds($keys);
+    if ($wait > 0) throw new ApiError('wait', 429, ['retry' => $wait]);
+}
+
+function record_attempt(array $keys, bool $ok): void
+{
+    $v = ['ip' => '', 'user' => ''];
+    foreach ($keys as [$col, $val]) $v[$col] = $val;
+    q('INSERT INTO attempts (ip, user, at, ok) VALUES (?, ?, ?, ?)', [$v['ip'], $v['user'], now(), $ok ? 1 : 0]);
     if (random_int(1, 50) === 1) q('DELETE FROM attempts WHERE at < ?', [now() - 7 * 86400]);
 }
 
@@ -374,13 +396,14 @@ function api_login(array $in): array
     same_origin();
     $user = str_field($in, 'user', 80);
     $pass = str_field($in, 'pass', 300);
-    $wait = wait_seconds($user);
+    $keys = password_keys($user);
+    $wait = wait_seconds($keys);
     if ($wait > 0) { login_log($user, 'wait'); throw new ApiError('wait', 429, ['retry' => $wait]); }
     $row = $user === '' ? false : q('SELECT * FROM users WHERE name = ?', [$user])->fetch();
     static $dummy = null;
     $dummy ??= password_hash('not-the-password', PASSWORD_DEFAULT);
     $ok = verify_pass($row ? (string)$row['pass'] : $dummy, $pass) && $row && hash_equals((string)$row['name'], $user);
-    record_attempt($user, $ok);
+    record_attempt($keys, $ok);
     if (!$ok) {
         usleep(random_int(150, 400) * 1000);
         login_log($user, 'fail');
@@ -403,11 +426,11 @@ function api_login_code(array $in): array
     same_origin();
     $s = session_row();
     if (!$s || !str_starts_with($s['stage'], 'code')) throw new ApiError('login', 401);
-    $wait = wait_seconds($s['user']);
-    if ($wait > 0) throw new ApiError('wait', 429, ['retry' => $wait]);
+    $keys = password_keys($s['user']);
+    require_no_wait($keys);
     $u = q('SELECT * FROM users WHERE name = ?', [$s['user']])->fetch();
     $ok = second_factor_ok($u, str_field($in, 'code', 40));
-    record_attempt($s['user'], $ok);
+    record_attempt($keys, $ok);
     if (!$ok) { login_log($s['user'], 'bad-code'); throw new ApiError('bad-code', 401); }
     return signed_in($s['user'], 'password', $s['stage'] === 'code+remember');
 }
@@ -415,12 +438,12 @@ function api_login_code(array $in): array
 /* confirm again with the password (+ code, when it is on) */
 function api_reauth_password(array $s, array $in): array
 {
-    $wait = wait_seconds($s['user']);
-    if ($wait > 0) throw new ApiError('wait', 429, ['retry' => $wait]);
+    $keys = scope_key('session', $s['id']);
+    require_no_wait($keys);
     $u = q('SELECT * FROM users WHERE name = ?', [$s['user']])->fetch();
     $ok = verify_pass((string)$u['pass'], str_field($in, 'pass', 300));
     if ($ok && $u['totp_on']) $ok = second_factor_ok($u, str_field($in, 'code', 40));
-    record_attempt($s['user'], $ok);
+    record_attempt($keys, $ok);
     if (!$ok) { login_log($s['user'], 'reauth-fail'); throw new ApiError($u['totp_on'] ? 'bad-login-code' : 'bad-password', 403); }
     q('UPDATE sessions SET reauth = ? WHERE id = ?', [now(), $s['id']]);
     return ['ok' => true];
@@ -518,24 +541,17 @@ function api_logout_all(array $s): array
     return ['ok' => true];
 }
 
-/* the server's tokens (GitHub, GoatCounter): replaced from Cont, never shown back; kept in private/panou-tokens.json */
+/* the optional GoatCounter token (visit statistics): replaced from Cont, never shown back; kept in private/panou-tokens.json */
 function api_token_set(array $s, array $in): array
 {
     require_recent($s);
-    $kind = (string)($in['kind'] ?? '');
     $tok = trim(str_field($in, 'token', 300));
-    if ($kind === 'github') {
-        if (!preg_match('/^(github_pat_[A-Za-z0-9_]{40,250}|gh[pousr]_[A-Za-z0-9]{30,250})$/D', $tok)) throw new ApiError('bad-token');
-    } elseif ($kind === 'goatcounter') {
-        if (!preg_match('/^[A-Za-z0-9_-]{10,200}$/D', $tok)) throw new ApiError('bad-token');
-    } else throw new ApiError('bad-request');
-    if ($kind === 'github') gh_try_token($tok);   // only a token that can read this repository is kept
+    if (($in['kind'] ?? '') !== 'goatcounter') throw new ApiError('bad-request');
+    if (!preg_match('/^[A-Za-z0-9_-]{10,200}$/D', $tok)) throw new ApiError('bad-token');
     $f = PRIV . '/panou-tokens.json';
-    $cur = json_decode((string)@file_get_contents($f), true);
-    if (!is_array($cur) || ($cur['made'] ?? null) !== (cfg()['made'] ?? null)) $cur = ['made' => cfg()['made'] ?? null];
-    $cur[$kind] = $tok;
     $tmp = "$f.tmp";
-    if (@file_put_contents($tmp, json_encode($cur), LOCK_EX) === false || !@chmod($tmp, 0600) || !@rename($tmp, $f)) throw new ApiError('server-error', 500);
-    plog('token-changed', $kind);
+    if (@file_put_contents($tmp, json_encode(['made' => cfg()['made'] ?? null, 'goatcounter' => $tok]), LOCK_EX) === false
+        || !@chmod($tmp, 0600) || !@rename($tmp, $f)) throw new ApiError('server-error', 500);
+    plog('token-changed', 'goatcounter');
     return ['ok' => true];
 }

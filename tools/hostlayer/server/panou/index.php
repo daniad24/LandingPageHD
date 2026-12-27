@@ -11,7 +11,6 @@ define('PRIV', dirname(PUB) . '/private');
 require __DIR__ . '/lib/core.php';
 require __DIR__ . '/lib/auth.php';
 require __DIR__ . '/lib/passkey.php';
-require __DIR__ . '/lib/github.php';
 
 security_headers();
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
@@ -66,7 +65,6 @@ try {
         'device-revoke' => api_device_revoke($s, $in),
         'logout-all' => api_logout_all($s),
         'token-set' => api_token_set($s, $in),
-        'github-check' => api_github_check(),
         default => throw new ApiError('not-found', 404),
     };
     out($res);
