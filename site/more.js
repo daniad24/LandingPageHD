@@ -177,7 +177,8 @@
     bc.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); flip(); } });
     // the phone's own tilt (Android gives it without asking) gently moves the card too
     function orient(ev) { if (down || ev.gamma == null) return; tx = Math.max(-1, Math.min(1, ev.gamma / 25)); ty = Math.max(-1, Math.min(1, (ev.beta - 45) / 30)); kick(); }
-    if (!reduce && !(window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === "function")) addEventListener("deviceorientation", orient, { passive: true });
+    var still = false; try { still = localStorage.getItem("tilt") === "off"; } catch (err) {} // the 3D effect was turned off in the footer
+    if (!reduce && !still && !(window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === "function")) addEventListener("deviceorientation", orient, { passive: true });
 
     el.addEventListener("click", function (ev) {
       var a = ev.target.closest("[data-act]");

@@ -32,14 +32,20 @@ html.tilting .glass::before {
 }
 html.tilting .tr::before { will-change: transform; }
 html.tilting[data-theme="dark"] .glass::before { background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, .12), transparent 32%); }
-.tilt-chip { position: fixed; z-index: 45; right: 12px; bottom: calc(14px + env(safe-area-inset-bottom)); transform: translate3d(0, 160%, 0);
-  display: inline-flex; align-items: center; gap: 6px; padding: 0 6px 0 13px; height: 40px; border-radius: 999px; border: 0; cursor: pointer;
-  font: 600 13px "Inter", sans-serif; color: var(--text); background: rgba(255, 255, 255, .78); -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5);
-  box-shadow: var(--glass-shadow), 0 16px 34px -14px rgba(0, 0, 0, .35); transition: transform .6s var(--spring); }
-.tilt-chip.show { transform: none; }
-.tilt-chip i { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: rgba(0, 0, 0, .06); font-style: normal; font-size: 14px; }
+/* above Safari's floating address bar (about 73 px tall when open, 40 px when collapsed) and above the toast */
+.tilt-chip { position: fixed; z-index: 45; right: 12px; bottom: max(88px, calc(54px + env(safe-area-inset-bottom))); display: flex; height: 44px; border-radius: 999px;
+  color: var(--text); background: rgba(255, 255, 255, .78); -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5);
+  box-shadow: var(--glass-shadow), 0 16px 34px -14px rgba(0, 0, 0, .35);
+  opacity: 0; visibility: hidden; transform: translate3d(0, 24px, 0); transition: transform .5s var(--spring), opacity .35s, visibility 0s .4s; }
+.tilt-chip.show { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+.tilt-chip button { border: 0; background: none; color: inherit; cursor: pointer; font: 600 13px "Inter", sans-serif; height: 44px; border-radius: 999px; }
+.tc-go { padding: 0 4px 0 15px; }
+.tc-x { position: relative; width: 44px; padding: 0; display: grid; place-items: center; }
+.tilt-chip .tc-x { font-size: 14px; }
+.tc-x::before { content: ""; position: absolute; inset: 8px; border-radius: 50%; background: rgba(0, 0, 0, .06); }
 [data-theme="dark"] .tilt-chip { background: rgba(40, 34, 30, .82); }
-[data-theme="dark"] .tilt-chip i { background: rgba(255, 255, 255, .1); }
+[data-theme="dark"] .tc-x::before { background: rgba(255, 255, 255, .1); }
+.foot-tilt[hidden] { display: none; }
 
 /* ---------- 3. Card → full page (App Store style) ---------- */
 .xv-bg { position: fixed; inset: 0; z-index: 80; background: rgba(15, 12, 10, .35); opacity: 0; transition: opacity .45s var(--out); pointer-events: none; }

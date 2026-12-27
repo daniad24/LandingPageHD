@@ -400,12 +400,17 @@ function api_login(array $in): array
     $user = str_field($in, 'user', 80);
     $pass = str_field($in, 'pass', 300);
     $keys = password_keys($user);
+    // the name in any case (a phone or habit types „daniel” for „Daniel”); compared in constant time, against every account
+    $row = false;
+    foreach (q('SELECT * FROM users')->fetchAll() as $u) {
+        if (hash_equals(mb_strtolower((string)$u['name']), mb_strtolower($user))) $row = $u;
+    }
+    if ($row) $user = (string)$row['name'];
     $wait = wait_seconds($keys);
     if ($wait > 0) { login_log($user, 'wait'); throw new ApiError('wait', 429, ['retry' => $wait]); }
-    $row = $user === '' ? false : q('SELECT * FROM users WHERE name = ?', [$user])->fetch();
     static $dummy = null;
     $dummy ??= password_hash('not-the-password', PASSWORD_DEFAULT);
-    $ok = verify_pass($row ? (string)$row['pass'] : $dummy, $pass) && $row && hash_equals((string)$row['name'], $user);
+    $ok = verify_pass($row ? (string)$row['pass'] : $dummy, $pass) && $row;
     record_attempt($keys, $ok);
     if (!$ok) {
         usleep(random_int(150, 400) * 1000);
