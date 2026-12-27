@@ -211,18 +211,21 @@
       }).join("") + "</div></section>";
   }
 
-  /* ---------- 8. Contact form (FormSubmit: delivers to the profile e-mail, no server needed) ---------- */
+  /* ---------- 8. Contact form. On the hosting build.sh adds <meta name="contact-form" content="server"> and the panel
+     receives it (/panou/: saved, then e-mailed); on GitHub Pages FormSubmit delivers it to the profile e-mail ---------- */
+  var toServer = !!document.querySelector('meta[name="contact-form"][content="server"]');
   function form() {
     return '<form class="cform" novalidate><p class="cf-title">' + L("formTitle") + "</p>" +
       '<input type="text" name="_honey" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">' +
       '<label><span>' + L("fName") + '</span><input name="name" required maxlength="80" autocomplete="name"></label>' +
       '<label><span>' + L("fEmail") + '</span><input name="email" type="email" required maxlength="120" autocomplete="email"></label>' +
       '<label class="wide"><span>' + L("fMsg") + '</span><textarea name="message" required maxlength="3000" rows="4"></textarea></label>' +
+      '<p class="cf-where">' + L(toServer ? "fToServer" : "fToMail") + "</p>" +
       '<button class="btn accent" type="submit">' + I.mail + L("fSend") + '</button><p class="cf-note" role="status" aria-live="polite"></p></form>';
   }
   function wireForm(root, c) {
     var f = root.querySelector(".cform"); if (!f) return;
-    var p = c.profile || {}, note = f.querySelector(".cf-note"), btn = f.querySelector("button");
+    var p = c.profile || {}, note = f.querySelector(".cf-note"), btn = f.querySelector("button"), shown = Date.now();
     function v(n) { return f.elements.namedItem(n).value.trim(); }
     f.addEventListener("submit", function (ev) {
       ev.preventDefault();
@@ -231,20 +234,30 @@
       f.querySelectorAll(".bad").forEach(function (x) { x.classList.remove("bad"); });
       if (bad.length) { bad.forEach(function (x) { x.closest("label").classList.add("bad"); }); bad[0].focus(); return; }
       var to = String(p.formEmail || p.email || "").trim();
-      if (!to) { note.textContent = L("fErr"); return; }
+      if (!to && !toServer) { note.textContent = L("fErr"); return; }
       btn.disabled = true; btn.lastChild.textContent = L("fSending"); note.textContent = "";
-      fetch("https://formsubmit.co/ajax/" + encodeURIComponent(to), {
-        method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" },
-        body: JSON.stringify({ name: v("name"), email: v("email"), message: v("message"),
-          _subject: "Mesaj nou de pe husanudaniel.ro – " + v("name"), _replyto: v("email"), _template: "table", _captcha: "false" })
-      }).then(function (r) { return r.json().then(function (j) { if (!r.ok || String(j.success) === "false") throw new Error(j.message || "fail"); }); })
+      (toServer ? viaServer() : viaFormSubmit(to))
         .then(function () {
           f.reset(); note.textContent = L("fOk"); f.classList.add("sent"); track("formular-trimis");
           if (window.WOW) window.WOW.confetti(btn);
         })
-        .catch(function () { note.innerHTML = e(L("fErr")) + (p.email ? ' <a href="mailto:' + e(p.email) + '">' + e(p.email) + "</a>" : ""); })
+        .catch(function () { f.classList.remove("sent"); note.innerHTML = e(L("fErr")) + (p.email ? ' <a href="mailto:' + e(p.email) + '">' + e(p.email) + "</a>" : ""); })
         .then(function () { btn.disabled = false; btn.lastChild.textContent = L("fSend"); });
     });
+    function viaServer() {
+      return fetch("/panou/?a=contact", {
+        method: "POST", credentials: "omit", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: v("name"), email: v("email"), message: v("message"), lang: document.documentElement.lang === "en" ? "en" : "ro",
+          _honey: v("_honey"), t: Date.now() - shown })
+      }).then(function (r) { return r.json(); }).then(function (j) { if (!j || j.ok !== true) throw new Error("fail"); });
+    }
+    function viaFormSubmit(to) {
+      return fetch("https://formsubmit.co/ajax/" + encodeURIComponent(to), {
+        method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        body: JSON.stringify({ name: v("name"), email: v("email"), message: v("message"),
+          _subject: "Mesaj nou de pe husanudaniel.ro – " + v("name"), _replyto: v("email"), _template: "table", _captcha: "false" })
+      }).then(function (r) { return r.json().then(function (j) { if (!r.ok || String(j.success) === "false") throw new Error(j.message || "fail"); }); });
+    }
   }
 
   window.MORE = { showQR: showQR, qrIcon: QR_ICON, cardMode: cardMode, source: source, card: card, quotes: quotes, form: form, wireForm: wireForm, stats: stats, track: track };

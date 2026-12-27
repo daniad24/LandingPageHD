@@ -219,9 +219,9 @@ dialog::backdrop { background: rgba(10, 8, 6, .45); -webkit-backdrop-filter: blu
 .nums p { margin: 0; display: grid; }
 .nums strong, .big strong { font-size: 1.9rem; letter-spacing: -.03em; line-height: 1.1; }
 .spark { width: 100%; height: 44px; margin: 10px 0 4px; fill: var(--accent-2); opacity: .85; }
-.top { padding-left: 20px; margin: 8px 0; }
-.top li { display: flex; justify-content: space-between; gap: 8px; }
-.top li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.toplist { padding-left: 20px; margin: 8px 0; }
+.toplist li { display: flex; justify-content: space-between; gap: 8px; }
+.toplist li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .todo { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
 .todo li { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 10px 12px; border-radius: 14px; background: rgba(245, 158, 11, .1); }
 
@@ -249,3 +249,4 @@ form > .btn[type="submit"] { margin-top: 14px; }
 .note-in { font-weight: 600; color: var(--accent); }
 .lib-card .badge { justify-self: start; align-self: flex-start; width: fit-content; }
 @media (max-width: 480px) { .savebar .btn { padding-inline: 12px; font-size: .9rem; } .savebar .row-btns, .savebar { gap: 8px; } }
+.warn-t { color: var(--warn); font-weight: 600; }

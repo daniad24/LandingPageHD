@@ -55,7 +55,7 @@ function rp(): array
 }
 
 /* a short notice to the address in the site's profile (the site's own content.json on this server) */
-function notify_mail(string $subject, string $body): bool
+function notify_mail(string $subject, string $body, string $replyTo = ''): bool
 {
     $c = json_decode((string)@file_get_contents(PUB . '/content.json'), true);
     $p = is_array($c['profile'] ?? null) ? $c['profile'] : [];
@@ -66,8 +66,13 @@ function notify_mail(string $subject, string $body): bool
     }
     if ($to === '' || !function_exists('mail')) return false;
     $headers = "From: husanudaniel.ro <" . MAIL_FROM . ">\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\n"
-        . "Content-Transfer-Encoding: 8bit\r\nX-Mailer: husanudaniel-panou";
-    return @mail($to, '=?UTF-8?B?' . base64_encode($subject) . '?=', $body, $headers, '-f' . MAIL_FROM);
+        . "Content-Transfer-Encoding: " . ($replyTo === '' ? '8bit' : 'base64') . "\r\nX-Mailer: husanudaniel-panou";
+    if ($replyTo !== '') {   // a visitor's text: base64, so long lines and odd characters stay inside the body
+        if (!filter_var($replyTo, FILTER_VALIDATE_EMAIL) || preg_match('/[\s,;<>]/', $replyTo)) return false;
+        $headers .= "\r\nReply-To: $replyTo";
+        $body = rtrim(chunk_split(base64_encode($body)));
+    }
+    return @mail($to, mb_encode_mimeheader($subject, 'UTF-8', 'B', "\r\n", 9), $body, $headers, '-f' . MAIL_FROM);
 }
 
 function configured(): bool
@@ -117,11 +122,11 @@ function out(array $data, int $status = 200): never
     exit;
 }
 
-function plog(string $what, string $more = ''): void
+function plog(string $what, string $more = '', bool $ip = true): void
 {
     $f = PRIV . '/panou.log';
     if (@filesize($f) > 512 * 1024) @rename($f, "$f.1");
-    @file_put_contents($f, gmdate('Y-m-d\TH:i:s\Z') . ' ' . client_ip() . " $what" . ($more !== '' ? " $more" : '') . "\n", FILE_APPEND | LOCK_EX);
+    @file_put_contents($f, gmdate('Y-m-d\TH:i:s\Z') . ' ' . ($ip ? client_ip() : '-') . " $what" . ($more !== '' ? " $more" : '') . "\n", FILE_APPEND | LOCK_EX);
 }
 
 function db(): PDO
@@ -148,6 +153,9 @@ CREATE TABLE IF NOT EXISTS attempts (id INTEGER PRIMARY KEY, ip TEXT, user TEXT,
 CREATE TABLE IF NOT EXISTS logins (id INTEGER PRIMARY KEY, at INTEGER NOT NULL, ip TEXT, ua TEXT, user TEXT, result TEXT);
 CREATE TABLE IF NOT EXISTS versions (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, user TEXT, version TEXT NOT NULL,
   note TEXT, ro BLOB NOT NULL, en BLOB NOT NULL);
+CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, name TEXT NOT NULL, email TEXT NOT NULL,
+  body TEXT NOT NULL, lang TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'new', mailed INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS form_hits (id INTEGER PRIMARY KEY, at INTEGER NOT NULL, ip TEXT NOT NULL, who TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT);
 SQL);
     @chmod($f, 0600);
