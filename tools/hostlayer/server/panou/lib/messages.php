@@ -71,6 +71,7 @@ function api_contact(array $in): array
     }
     if ($refused !== '') form_refused($refused);
 
+    push_later('message');   // after the visitor has the answer
     // from here on the message is safe: whatever happens to the e-mail, the visitor hears that it arrived
     try {
         $host = preg_replace('/[^A-Za-z0-9.:-]/', '', (string)($_SERVER['HTTP_HOST'] ?? 'husanudaniel.ro'));

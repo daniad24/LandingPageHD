@@ -17,6 +17,7 @@ require __DIR__ . '/lib/backup.php';
 require __DIR__ . '/lib/messages.php';
 require __DIR__ . '/lib/dash.php';
 require __DIR__ . '/lib/recommend.php';
+require __DIR__ . '/lib/push.php';
 
 security_headers();
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
@@ -56,6 +57,8 @@ try {
         case 'passkey-login': out(api_passkey_login(body_json(32768)));
         case 'logout':
             same_origin();
+            // not when the panel closes itself after 30 minutes: notifications are for exactly that time
+            if ((session_row()['stage'] ?? '') === 'ok' && empty(body_json(1024)['idle'])) push_forget_browser();
             forget_this_device();   // "Ieși" means out: the next visit asks again, even on a remembered device
             end_session();
             out(['ok' => true]);
@@ -95,6 +98,10 @@ try {
         'invite-revoke' => api_invite_revoke($in),
         'recommendation-approve' => api_recommendation_approve($s, $in),
         'recommendation-delete' => api_recommendation_delete($s, $in),
+        'push-state' => api_push_state($s, $in),
+        'push-on' => api_push_on($s, $in),
+        'push-off' => api_push_off($s, $in),
+        'push-test' => api_push_test($s, $in),
         'dash' => api_dash(),
         'visits' => api_visits(),
         'backup' => api_backup($s),

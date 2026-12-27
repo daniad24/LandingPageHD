@@ -55,6 +55,12 @@
     "bad-content": "Conținutul nu are forma potrivită. Nu am salvat nimic.", "misaligned": "Lista în engleză e mai lungă decât cea în română. Nu am salvat nimic.",
     "too-long": "Un text e prea lung.", "too-large": "E prea mare.", "moved": "Conținutul s-a schimbat între timp. Uită-te din nou.", "network": "Nu am ajuns la server. Verifică internetul.",
     "too-many-links": "Ai deja 50 de linkuri nefolosite. Închide din ele.",
+    "push-missing": "Serverul nu are ce îi trebuie pentru notificări.",
+    "push-background": "Notificările sunt oprite pe acest server: nu poate trimite în fundal, deci ar întârzia mesajele vizitatorilor.",
+    "push-address": "Adresa de notificare dată de browser nu e bună.",
+    "push-many": "Ai deja 10 dispozitive cu notificări. Oprește unul.",
+    "push-gone": "Dispozitivul nu mai primește notificări și l-am scos din listă. Pornește-le din nou pe el.",
+    "push-failed": "Notificarea nu a putut fi trimisă. Încearcă mai târziu.",
     "no-content": "Nu pot citi conținutul de pe server.", "no-zip": "Serverului îi lipsește ZIP."
   };
   function msg(j) {
@@ -142,7 +148,7 @@
     if (!S.csrf || S.remember) return;
     var left = S.idle * 1000 - (Date.now() - S.lastActive);
     var warn = document.getElementById("idle-warn");
-    if (left <= 0) { api("logout"); loggedOut("Ai fost deconectat după 30 de minute fără activitate."); return; }
+    if (left <= 0) { api("logout", { idle: true }); loggedOut("Ai fost deconectat după 30 de minute fără activitate."); return; }
     if (left < 60000 && !warn) {
       document.body.appendChild(h("div", { id: "idle-warn", class: "idle card", role: "alert" },
         h("p", { text: "Te deconectez în curând, pentru că nu ai mai folosit panoul." }),
@@ -230,7 +236,7 @@
 
   function enter(j) {
     S.csrf = j.csrf; S.user = j.user; S.idle = j.idle || 1800; S.remember = !!j.remember; S.totp = !!j.totp; S.passkeys = j.passkeys || 0; S.site = j.site || {}; S.unread = j.unread || 0; S.lastActive = Date.now();
-    shell();
+    shell(); keepPush();
   }
 
   /* ------------------------------------------------------------ confirm again before a sensitive action, then do it */
@@ -1231,7 +1237,7 @@
       clear(box);
       if (!j.ok) { box.appendChild(h("p", { class: "err", role: "alert", text: msg(j) })); return; }
       S.totp = j.totp; S.passkeys = j.passkey_list.length;
-      add(box, [passkeysCard(j), passwordCard(j), devicesCard(j), backupCard(), statsCard(), loginsCard(j)]);
+      add(box, [passkeysCard(j), passwordCard(j), appCard(), devicesCard(j), backupCard(), statsCard(), loginsCard(j)]);
     });
   }
 
@@ -1357,7 +1363,7 @@
       h("p", { class: "muted small", text: "Dispozitivele pe care rămâi conectat 30 de zile. Dacă pierzi unul, scoate-l de aici." }), rows(list),
       h("p", { class: "small muted", text: "Sesiuni deschise acum: " + j.sessions + "." }),
       h("button", { type: "button", class: "btn danger", onclick: function () {
-        confirmBox("Ieși de peste tot?", "Se închid toate sesiunile, inclusiv aceasta, și se uită toate dispozitivele. Passkey-urile rămân.", "Ieși de peste tot", true).then(function (ok) {
+        confirmBox("Ieși de peste tot?", "Se închid toate sesiunile, inclusiv aceasta, se uită toate dispozitivele și se opresc notificările. Passkey-urile rămân.", "Ieși de peste tot", true).then(function (ok) {
           if (ok) api("logout-all").then(function (r) { if (!r.ok) return toast(msg(r), true); S.remember = false; loggedOut("Ai ieșit de peste tot."); });
         });
       } }, "Ieși de peste tot"));
@@ -1387,6 +1393,101 @@
       return h("li", { class: "row" + (good[l.result] ? "" : " bad") }, h("div", {},
         h("strong", { text: fmtDate(l.at) }), h("span", { class: "badge" + (good[l.result] ? " accent" : " warn"), text: RES[l.result] || l.result }),
         h("p", { class: "small muted", text: l.device + " · IP " + l.ip })));
+    })));
+  }
+
+  /* ------------------------------------------------------------ the phone app: install, notifications (service worker: sw.js) */
+  var canWork = "serviceWorker" in navigator && window.isSecureContext, installEvent = null;
+  var isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  function isApp() { return navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches; }
+  function canPush() { return canWork && "PushManager" in window && "Notification" in window; }
+  function worker() { return navigator.serviceWorker.getRegistration("/panou/").then(function (r) { return r && r.active ? r : navigator.serviceWorker.ready; }); }
+  if (canWork) {
+    navigator.serviceWorker.register("/panou/sw.js", { scope: "/panou/", updateViaCache: "none" }).catch(function () {});
+    navigator.serviceWorker.addEventListener("message", function (e) { if (e.data && e.data.go) openPage(e.data.go); });
+  }
+  window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); installEvent = e; var b = document.getElementById("install"); if (b) b.hidden = false; });
+  window.addEventListener("appinstalled", function () { installEvent = null; var b = document.getElementById("install"); if (b) b.hidden = true; });
+
+  /* where a notification leads; an open dialog is finished first, and without a session the page waits for the sign-in */
+  var LINKS = ["acasa", "mesaje", "recomandari", "cont"];
+  function openPage(p) {
+    if (LINKS.indexOf(p) < 0) return;
+    S.tab = p;
+    if (!S.csrf) return;
+    var d = document.querySelector("dialog[open]");
+    if (d) d.addEventListener("close", function () { setTimeout(function () { if (S.csrf) go(p); }, 60); }, { once: true }); else go(p);
+  }
+  function fromHash() { var p = location.hash.slice(1); if (p) { history.replaceState(null, "", location.pathname); openPage(p); } }
+  window.addEventListener("hashchange", fromHash); fromHash();
+
+  function currentSub() { return canPush() ? worker().then(function (r) { return r.pushManager.getSubscription(); }) : Promise.resolve(null); }
+  function pushState() { return currentSub().catch(function () { return null; }).then(function (sub) { return api("push-state", { endpoint: sub ? sub.endpoint : "" }); }); }
+  /* the permission has been given already */
+  function subscribe(key) {
+    return worker().then(function (r) {
+      return r.pushManager.getSubscription().then(function (sub) {
+        var same = sub && sub.options && sub.options.applicationServerKey && toB64u(sub.options.applicationServerKey) === key;
+        return same ? sub : (sub ? sub.unsubscribe() : Promise.resolve()).then(function () {
+          return r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: new Uint8Array(toBuf(key)) });
+        });
+      });
+    }).then(function (sub) { return api("push-on", { endpoint: sub.endpoint, p256dh: toB64u(sub.getKey("p256dh")), auth: toB64u(sub.getKey("auth")) }); });
+  }
+  /* a browser may change a device's address by itself: put the new one in, only where Daniel had turned notifications on */
+  function keepPush() {
+    if (!canPush() || Notification.permission !== "granted") return;
+    pushState().then(function (j) { if (j.ok && j.renew) return subscribe(j.key); }).catch(function () {});
+  }
+
+  function appCard() {
+    var c = h("section", { class: "card pad", id: "app-card" }, h("h2", { text: "Aplicația pe telefon" })), box = h("div", {});
+    if (isApp()) add(c, h("p", { class: "muted small", text: "Folosești panoul ca aplicație." }));
+    else if (isIOS) add(c, iosSteps());
+    else add(c, [h("p", { class: "muted small", text: "Panoul se poate instala ca aplicație, cu pictograma lui. Dacă nu vezi butonul, caută „Instalează” în meniul browserului." }),
+      h("button", { type: "button", class: "btn small-btn", id: "install", hidden: !installEvent, onclick: function () { if (installEvent) { installEvent.prompt(); installEvent = null; this.hidden = true; } } }, "Instalează aplicația")]);
+    add(c, [h("h3", { text: "Notificări" }), h("p", { class: "muted small", text: "Afli imediat când primești un mesaj sau o recomandare. Notificarea spune doar ce a venit, fără nume și fără text, pentru că apare și pe ecranul blocat." }), box]);
+    box.appendChild(h("p", { class: "muted", text: "Se încarcă…" }));
+    pushState().then(function (j) { drawPush(box, j); });
+    return c;
+  }
+  function iosSteps() {
+    return h("div", {}, h("p", { class: "small" }, "Pe iPhone, notificările merg doar din aplicația pusă pe ecranul principal (iOS 16.4 sau mai nou):"),
+      h("ol", { class: "small howto" }, ["Deschide această pagină în Safari.", "Apasă Distribuie (pătratul cu săgeată), apoi „Adaugă pe ecranul principal”.",
+        "Deschide „Panou” de pe ecranul principal și intră din nou în cont, cu „Ține-mă minte” bifat.", "Vino aici, la Cont, și pornește notificările."].map(function (t) { return h("li", { text: t }); })));
+  }
+  function drawPush(box, j) {
+    clear(box);
+    if (!j.ok) { box.appendChild(h("p", { class: "err", role: "alert", text: msg(j) })); return; }
+    if (j.why) { box.appendChild(h("p", { class: "small warn-t", text: MSG[j.why] })); return; }
+    var here = j.devices.filter(function (d) { return d.current; })[0];
+    if (!canPush()) { if (!isIOS || isApp()) box.appendChild(h("p", { class: "small", text: isIOS ? "Notificările cer iOS 16.4 sau mai nou." : "Browserul acesta nu știe notificări." })); }
+    else if (Notification.permission === "denied") box.appendChild(h("p", { class: "small warn-t", text: "Notificările sunt blocate pentru această adresă. Le poți permite din setările telefonului sau ale browserului, apoi revino aici." }));
+    else if (!here) box.appendChild(h("button", { type: "button", class: "btn primary", onclick: function () {
+      var b = this; b.disabled = true;
+      Notification.requestPermission().then(function (p) {
+        if (p !== "granted") { toast("Fără permisiune nu pot trimite notificări.", true); return null; }
+        return subscribe(j.key);
+      }).then(function (r) {
+        if (r && !r.ok) toast(msg(r), true); else if (r) toast("Notificările sunt pornite pe acest dispozitiv.");
+        return pushState().then(function (n) { drawPush(box, n); });
+      }).catch(function () { b.disabled = false; toast("Notificările nu au pornit pe acest dispozitiv.", true); });
+    } }, "Pornește notificările pe acest dispozitiv"));
+    if (j.devices.length) box.appendChild(rows(j.devices.map(function (d) {
+      return h("li", { class: "row" }, h("div", {}, h("strong", { text: d.name }), d.current ? h("span", { class: "badge accent", text: "acesta" }) : null,
+        h("p", { class: "small muted", text: "pornite " + fmtDate(d.created) + (d.failed ? " · ultima trimitere nu a reușit" : d.sent ? " · ultima trimisă " + fmtDate(d.sent) : "") })),
+        h("div", { class: "row-btns" },
+          h("button", { type: "button", class: "btn small-btn", "aria-label": "Trimite o probă pe " + d.name, onclick: function () {
+            var b = this; b.disabled = true;
+            api("push-test", { id: d.id }).then(function (r) { toast(r.ok ? "Trimisă. Ar trebui să apară în câteva secunde." : msg(r), !r.ok); pushState().then(function (n) { drawPush(box, n); }); });
+          } }, "Trimite o probă"),
+          h("button", { type: "button", class: "btn small-btn danger", "aria-label": "Oprește notificările pe " + d.name, onclick: function () {
+            api("push-off", { id: d.id }).then(function (r) {
+              if (!r.ok) return toast(msg(r), true);
+              return (d.current ? currentSub().then(function (s) { return s && s.unsubscribe(); }).catch(function () {}) : Promise.resolve())
+                .then(function () { toast("Notificările sunt oprite pe " + d.name + "."); return pushState(); }).then(function (n) { drawPush(box, n); });
+            });
+          } }, "Oprește")));
     })));
   }
 
