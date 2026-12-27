@@ -21,7 +21,7 @@ body { font: 9pt/1.5 "Inter", "Helvetica Neue", Arial, sans-serif; color: #1a171
 .ft b { color: #6f6861; font-weight: 600; }
 
 /* cover */
-.cover { display: grid; grid-template-columns: 1.15fr 1fr; 
+.cover { --k: 1; display: grid; grid-template: 100% / 1.15fr 1fr; 
   background: radial-gradient(84mm 84mm at 0 0, #ffd9bd, #fbf3ea) 0 0 / 84mm 84mm no-repeat, radial-gradient(77mm 77mm at 100% 100%, #ffe3b0, #fbf3ea) 100% 100% / 77mm 77mm no-repeat, #fbf3ea; }
 .cover .l { padding: 22mm 10mm 20mm 18mm; display: flex; flex-direction: column; }
 .kick { font-size: 8pt; letter-spacing: .16em; text-transform: uppercase; color: #ea580c; font-weight: 700; display: flex; align-items: center; gap: 2.4mm; }
@@ -34,11 +34,11 @@ body { font: 9pt/1.5 "Inter", "Helvetica Neue", Arial, sans-serif; color: #1a171
 .ct span { display: flex; align-items: center; gap: 2.4mm; }
 .ct svg { width: 3.8mm; height: 3.8mm; fill: #ea580c; }
 .cover .r { padding: 22mm 18mm 20mm 6mm; display: flex; flex-direction: column; justify-content: center; }
-.photo { width: 44mm; height: 44mm; border-radius: 50%; overflow: hidden; margin-bottom: 10mm; box-shadow: 0 0 0 1.6mm #fff; }
+.photo { flex: none; width: calc(20mm + 24mm * var(--k)); aspect-ratio: 1; border-radius: 50%; overflow: hidden; margin-bottom: calc(5mm + 5mm * var(--k)); box-shadow: 0 0 0 1.6mm #fff; }
 .photo img { width: 100%; height: 100%; object-fit: cover; }
 .toc h2 { margin: 0 0 4mm; font-size: 8pt; letter-spacing: .14em; text-transform: uppercase; color: #8a8178; }
-.toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2.6mm; }
-.toc li { display: grid; grid-template-columns: 10mm 1fr; align-items: baseline; padding: 3mm 4mm; border-radius: 3mm; background: rgba(255, 255, 255, .7); box-shadow: inset 0 0 0 .25mm #efe1d2; }
+.toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: calc(1mm + 1.6mm * var(--k)); }
+.toc li { display: grid; grid-template-columns: 10mm 1fr; align-items: baseline; padding: calc(1.1mm + 1.9mm * var(--k)) 4mm; border-radius: 3mm; background: rgba(255, 255, 255, .7); box-shadow: inset 0 0 0 .25mm #efe1d2; }
 .toc li i { font-style: normal; font-weight: 800; color: #ea580c; font-size: 9pt; }
 .toc li b { font-size: 11pt; letter-spacing: -.01em; }
 .toc li small { grid-column: 2; color: #6f6861; font-size: 8.2pt; line-height: 1.4; }
@@ -129,6 +129,12 @@ body { font: 9pt/1.5 "Inter", "Helvetica Neue", Arial, sans-serif; color: #1a171
           var W = 128, GAP = 4, ratios = [].reduce.call(row.children, function (s, im) { return s + im.naturalWidth / im.naturalHeight; }, 0);
           row.style.height = Math.min(88, (W - GAP * (row.children.length - 1)) / ratios).toFixed(2) + "mm";
         });
+        // more projects on the cover: smaller photo and tighter rows, only as much as needed
+        var cov = document.querySelector(".cover"), side = cov.querySelector(".r"), k = 1;
+        while (side.scrollHeight > side.clientHeight + 1 || side.lastElementChild.getBoundingClientRect().bottom > side.getBoundingClientRect().bottom - parseFloat(getComputedStyle(side).paddingBottom) + 1) {
+          if ((k -= .1) < -.35) break;
+          cov.style.setProperty("--k", k.toFixed(1));
+        }
         // long texts get a slightly smaller size so each project stays on one page
         [].forEach.call(document.querySelectorAll(".proj .txt"), function (t) {
           if (t.scrollHeight > t.clientHeight + 2) [].forEach.call(t.querySelectorAll(".sec p"), function (q) { q.classList.add("fit"); });
