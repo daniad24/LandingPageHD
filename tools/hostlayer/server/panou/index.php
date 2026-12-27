@@ -11,6 +11,9 @@ define('PRIV', dirname(PUB) . '/private');
 require __DIR__ . '/lib/core.php';
 require __DIR__ . '/lib/auth.php';
 require __DIR__ . '/lib/passkey.php';
+require __DIR__ . '/lib/content.php';
+require __DIR__ . '/lib/media.php';
+require __DIR__ . '/lib/backup.php';
 
 security_headers();
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
@@ -47,7 +50,8 @@ try {
     }
     $s = require_user();
     require_csrf($s);
-    $in = body_json(65536);
+    if ($a === 'upload') out(api_upload($s));   // the body is the file itself
+    $in = body_json($a === 'content-save' ? 4 * 1024 * 1024 : 65536);
     $res = match ($a) {
         'account' => api_account($s),
         'reauth-password' => api_reauth_password($s, $in),
@@ -65,6 +69,13 @@ try {
         'device-revoke' => api_device_revoke($s, $in),
         'logout-all' => api_logout_all($s),
         'token-set' => api_token_set($s, $in),
+        'content' => api_content_get(),
+        'content-save' => api_content_save($s, $in),
+        'history' => api_history(),
+        'restore' => api_restore($s, $in),
+        'media' => api_media(),
+        'media-delete' => api_media_delete($s, $in),
+        'backup' => api_backup($s),
         default => throw new ApiError('not-found', 404),
     };
     out($res);

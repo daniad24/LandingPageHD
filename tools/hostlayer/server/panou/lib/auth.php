@@ -379,7 +379,7 @@ function me(array $s, ?array $extra = null): array
     return ($extra ?? []) + ['ok' => true, 'user' => $s['user'], 'csrf' => $s['csrf'], 'idle' => (int)$s['idle'],
         'remember' => !empty($s['remember']) || !empty($s['device']),
         'totp' => (bool)$u['totp_on'], 'recovery_left' => count(json_decode((string)$u['recovery'], true) ?: []),
-        'passkeys' => (int)q('SELECT COUNT(*) FROM passkeys WHERE user = ?', [$s['user']])->fetchColumn()];
+        'passkeys' => (int)q('SELECT COUNT(*) FROM passkeys WHERE user = ?', [$s['user']])->fetchColumn(), 'site' => site_state()];
 }
 
 /* every page load: the open session, or one brought back by a remembered device, or "not signed in" */
