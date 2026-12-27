@@ -71,6 +71,7 @@ function api_recommend_send(array $in): array
         if (q('SELECT 1 FROM recommendations WHERE invite = ? AND quote = ? AND name = ?', [$i['id'], $x[0], $x[1]])->fetchColumn()) return ['ok' => true];
         throw new ApiError(invite_state(invite_by_token($in)), 410);
     }
+    push_later('recommendation');   // after the client has the answer
     try {
         $host = preg_replace('/[^A-Za-z0-9.:-]/', '', (string)($_SERVER['HTTP_HOST'] ?? 'husanudaniel.ro'));
         $sent = notify_mail('Recomandare nouă, în așteptare: ' . $x[1], "{$x[1]} ți-a scris o recomandare. Nu apare pe site până nu o aprobi.\n\nO vezi aici: https://$host" . PATH . "\n");

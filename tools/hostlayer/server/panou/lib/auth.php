@@ -36,6 +36,8 @@ function revoke_all(string $user, ?string $keepSession = null): void
 {
     q('DELETE FROM sessions WHERE user = ? AND id != ?', [$user, $keepSession ?? '']);
     q('UPDATE devices SET revoked = 1 WHERE user = ?', [$user]);
+    // notifications too, except on the browser that stays signed in (password change)
+    q('DELETE FROM push_devices WHERE user = ? AND (browser = ? OR browser != ?)', [$user, '', $keepSession === null ? '' : push_browser()]);
 }
 
 /* The account comes from private/panou.json (written by panou-setup.py). Running the setup again (new "made") sets the
@@ -49,6 +51,7 @@ function sync_users(): void
     if (!$row) {
         q('DELETE FROM users WHERE name != ?', [$c['user']]);
         q('DELETE FROM sessions');
+        q('DELETE FROM push_devices');
         q('UPDATE devices SET revoked = 1');
         q('DELETE FROM passkeys WHERE user != ?', [$c['user']]);
         q('INSERT INTO users (name, pass, made, updated, handle) VALUES (?, ?, ?, ?, ?)', [$c['user'], encode_setup_pass($c['pass']), $made, now(), token(32)]);
@@ -522,6 +525,7 @@ function api_device_revoke(array $s, array $in): array
 {
     $id = (int)($in['id'] ?? 0);
     q('UPDATE devices SET revoked = 1 WHERE id = ? AND user = ?', [$id, $s['user']]);
+    q('DELETE FROM push_devices WHERE device = ? AND user = ?', [$id, $s['user']]);
     q('DELETE FROM sessions WHERE device = ? AND user = ? AND id != ?', [$id, $s['user'], $s['id']]);
     if ($id === (int)$s['device']) {
         q('UPDATE sessions SET device = NULL, idle = ?, remember = 0 WHERE id = ?', [IDLE, $s['id']]);
