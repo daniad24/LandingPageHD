@@ -3,8 +3,6 @@
 declare(strict_types=1);
 if (!defined('PANOU')) { http_response_code(404); exit; }
 
-const REPO = 'daniad24/LandingPageHD';   // the only repository the token is ever used for
-const BRANCH = 'main';
 const IDLE = 1800;                       // seconds without activity before the session ends (not remembered)
 const DEVICE_DAYS = 30;                  // "Ține-mă minte": how long a device stays signed in
 const SESSION_MAX = DEVICE_DAYS * 86400;
@@ -35,10 +33,10 @@ function cfg(): array
     if ($c === null) {
         $f = PRIV . '/panou.json';
         $c = is_readable($f) ? (json_decode((string)file_get_contents($f), true) ?: []) : [];
-        // tokens changed later from the panel (Cont) win over the ones from the setup file
+        // a GoatCounter token changed later from the panel (Cont) wins over the one from the setup file
         $t = json_decode((string)@file_get_contents(PRIV . '/panou-tokens.json'), true);
         if (is_array($t) && ($t['made'] ?? null) === ($c['made'] ?? false)) {
-            foreach (['github', 'goatcounter'] as $k) if (is_string($t[$k] ?? null) && $t[$k] !== '') $c[$k]['token'] = $t[$k];
+            if (is_string($t['goatcounter'] ?? null) && $t['goatcounter'] !== '') $c['goatcounter']['token'] = $t['goatcounter'];
         }
     }
     return $c;
@@ -75,8 +73,7 @@ function notify_mail(string $subject, string $body): bool
 function configured(): bool
 {
     $c = cfg();
-    return is_string($c['user'] ?? null) && $c['user'] !== '' && is_array($c['pass'] ?? null)
-        && is_string($c['github']['token'] ?? null) && $c['github']['token'] !== '';
+    return is_string($c['user'] ?? null) && $c['user'] !== '' && is_array($c['pass'] ?? null);
 }
 
 function is_https(): bool

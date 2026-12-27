@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Sets up the account of the panel on the server (husanudaniel.ro/panou/). Standard library only.
 
-  python3 tools/hostlayer/panou-setup.py                     username, password, GitHub token, GoatCounter token
+  python3 tools/hostlayer/panou-setup.py                     username, password (GoatCounter token: optional)
                                                               → panou.json (upload it to husanudaniel/private/)
   python3 tools/hostlayer/panou-setup.py --password-only      forgotten password → panou-parola.json (same place)
   python3 tools/hostlayer/panou-setup.py --password-only --disable-2fa   … and turn off the authenticator code
@@ -69,13 +69,12 @@ def main():
         return
     if a.disable_2fa:
         sys.exit("--disable-2fa merge doar împreună cu --password-only")
-    print("Configurare panou husanudaniel.ro/panou/ – nimic din ce scrii la parole și tokenuri nu apare pe ecran.\n")
+    print("Configurare panou husanudaniel.ro/panou/ – parola nu apare pe ecran cât o scrii.\n")
     user = ask("Utilizator (ce vei scrie la login): ", hidden=False)
     pw = new_password()
-    gh = ask("Token GitHub (fine-grained, doar repo-ul LandingPageHD; Contents: Read and write, Actions: Read): ")
-    gc = ask("Token GoatCounter (API, doar citire; Enter dacă nu ai): ", optional=True)
+    gc = ask("Token GoatCounter, pentru statistici (opțional: apasă Enter dacă nu ai): ", optional=True)
     data = {"version": 1, "made": made, "user": user, "pass": pw,
-            "github": {"token": gh}, "goatcounter": {"code": "husanudaniel", "token": gc}}
+            "goatcounter": {"code": "husanudaniel", "token": gc}}
     f = write(a.out, "panou.json", data, a.force)
     print(f"\nGata. Fișierul e în: {f}")
     print("Urcă-l cu File Manager în husanudaniel/private/ (numele rămâne panou.json), apoi șterge-l de aici.")

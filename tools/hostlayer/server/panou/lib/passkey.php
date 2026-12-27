@@ -61,10 +61,10 @@ function client_data_ok(string $json, string $type): void
     }
 }
 
-function wa_fail(\Throwable $e, string $user = ''): never
+function wa_fail(\Throwable $e, array $keys = []): never
 {
     plog('passkey-refused', $e instanceof \lbuchs\WebAuthn\WebAuthnException ? 'code=' . $e->getCode() : get_class($e));
-    record_attempt($user, false);
+    if ($keys) record_attempt($keys, false);
     throw new ApiError('passkey-failed', 401);
 }
 
@@ -73,8 +73,6 @@ function wa_fail(\Throwable $e, string $user = ''): never
 function api_passkey_login_begin(): array
 {
     same_origin();
-    $wait = wait_seconds('');
-    if ($wait > 0) throw new ApiError('wait', 429, ['retry' => $wait]);
     [$rpId] = rp();
     // no list of credentials: the phone or computer offers the passkeys it has for this site (no user name needed)
     return ['ok' => true, 'options' => ['challenge' => b64u(challenge_new('login', null)), 'rpId' => $rpId, 'timeout' => 120000,
@@ -84,8 +82,6 @@ function api_passkey_login_begin(): array
 function api_passkey_login(array $in): array
 {
     same_origin();
-    $wait = wait_seconds('');
-    if ($wait > 0) throw new ApiError('wait', 429, ['retry' => $wait]);
     $challenge = challenge_take('login', null);
     $cred = str_field($in, 'id', 2000);
     $cd = unb64u(str_field($in, 'clientDataJSON', 4000));
@@ -93,16 +89,18 @@ function api_passkey_login(array $in): array
     $sig = unb64u(str_field($in, 'signature', 4000));
     $handle = unb64u(str_field($in, 'userHandle', 400));
     $k = q('SELECT p.*, u.handle FROM passkeys p JOIN users u ON u.name = p.user WHERE p.cred = ?', [b64u(unb64u($cred))])->fetch();
-    if (!$k) { plog('passkey-refused', 'unknown-credential'); record_attempt('', false); login_log('', 'passkey-unknown'); throw new ApiError('passkey-failed', 401); }
+    if (!$k) { plog('passkey-refused', 'unknown-credential'); throw new ApiError('passkey-failed', 401); }
     // the passkey says whose it is; it must be the owner of this credential
-    if ($handle === '' || !hash_equals((string)$k['handle'], bin2hex($handle))) { plog('passkey-refused', 'user-handle'); record_attempt('', false); throw new ApiError('passkey-failed', 401); }
+    if ($handle === '' || !hash_equals((string)$k['handle'], bin2hex($handle))) { plog('passkey-refused', 'user-handle'); throw new ApiError('passkey-failed', 401); }
+    $keys = scope_key('passkey', (string)$k['id']);   // nobody but the authenticator and we know this credential id
+    require_no_wait($keys);
     client_data_ok($cd, 'webauthn.get');
     $w = wa();
     try {
         $w->processGet($cd, $ad, $sig, (string)$k['pem'], $challenge, (int)$k['counter'], true, true);
-    } catch (\lbuchs\WebAuthn\WebAuthnException $e) { login_log((string)$k['user'], 'passkey-fail'); wa_fail($e); }
+    } catch (\lbuchs\WebAuthn\WebAuthnException $e) { login_log((string)$k['user'], 'passkey-fail'); wa_fail($e, $keys); }
     q('UPDATE passkeys SET counter = ?, used = ? WHERE id = ?', [(int)($w->getSignatureCounter() ?? $k['counter']), now(), $k['id']]);
-    record_attempt('', true);
+    record_attempt($keys, true);
     return signed_in((string)$k['user'], 'passkey', !empty($in['remember']));
 }
 
@@ -119,20 +117,20 @@ function api_passkey_reauth_begin(array $s): array
 
 function api_passkey_reauth(array $s, array $in): array
 {
-    $wait = wait_seconds($s['user']);
-    if ($wait > 0) throw new ApiError('wait', 429, ['retry' => $wait]);
     $challenge = challenge_take('reauth', $s['user']);
     $k = q('SELECT * FROM passkeys WHERE cred = ? AND user = ?', [b64u(unb64u(str_field($in, 'id', 2000))), $s['user']])->fetch();
-    if (!$k) { record_attempt($s['user'], false); throw new ApiError('passkey-failed', 401); }
+    if (!$k) throw new ApiError('passkey-failed', 401);
+    $keys = scope_key('passkey', (string)$k['id']);
+    require_no_wait($keys);
     $cd = unb64u(str_field($in, 'clientDataJSON', 4000));
     client_data_ok($cd, 'webauthn.get');
     $w = wa();
     try {
         $w->processGet($cd, unb64u(str_field($in, 'authenticatorData', 4000)), unb64u(str_field($in, 'signature', 4000)), (string)$k['pem'], $challenge, (int)$k['counter'], true, true);
-    } catch (\lbuchs\WebAuthn\WebAuthnException $e) { wa_fail($e, $s['user']); }
+    } catch (\lbuchs\WebAuthn\WebAuthnException $e) { wa_fail($e, $keys); }
     q('UPDATE passkeys SET counter = ?, used = ? WHERE id = ?', [(int)($w->getSignatureCounter() ?? $k['counter']), now(), $k['id']]);
     q('UPDATE sessions SET reauth = ? WHERE id = ?', [now(), $s['id']]);
-    record_attempt($s['user'], true);
+    record_attempt($keys, true);
     return ['ok' => true];
 }
 
@@ -162,7 +160,7 @@ function api_passkey_add(array $s, array $in): array
     client_data_ok($cd, 'webauthn.create');
     try {
         $d = wa()->processCreate($cd, unb64u(str_field($in, 'attestationObject', 20000)), $challenge, true, true, false, false);
-    } catch (\lbuchs\WebAuthn\WebAuthnException $e) { wa_fail($e, $s['user']); }
+    } catch (\lbuchs\WebAuthn\WebAuthnException $e) { wa_fail($e); }
     $cred = b64u((string)$d->credentialId);
     if (q('SELECT 1 FROM passkeys WHERE cred = ?', [$cred])->fetchColumn()) throw new ApiError('passkey-exists', 409);
     if ((int)q('SELECT COUNT(*) FROM passkeys WHERE user = ?', [$s['user']])->fetchColumn() >= 20) throw new ApiError('too-many', 400);
