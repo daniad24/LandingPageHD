@@ -37,6 +37,7 @@
     if (!/^[a-z0-9-]{2,50}$/.test(code)) return dbg("STOP: no valid GoatCounter code in content.json");
     if (skip()) return dbg("STOP: this browser is marked \"don't count me\" (skipgc=t). Open the admin → Panou → „Numără vizitele mele (test)”.");
     if (/^(localhost|127\.)/.test(location.hostname)) return dbg("STOP: local address");
+    if (window.CV && window.CV.panouPreview) return dbg("STOP: preview in the panel");
     window.goatcounter = { no_onload: true, allow_local: false };
     var s = document.createElement("script");
     s.async = true; s.src = "https://gc.zgo.at/count.js";

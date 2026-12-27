@@ -1,0 +1,61 @@
+# OFF until the repository variable CONTENT_FROM_SERVER is 1 (GitHub → Settings → Secrets and variables → Actions → Variables).
+# Turn it on only when husanudaniel.ro has moved to the hosting and the panel (/panou/) is the only editor.
+# Once an hour (or by hand): asks the hosting for its content; if it changed, copies content.json, content.en.json and
+# assets/uploads/ here (the backup outside the hosting), rebuilds the PDFs and project pages, and commits. It then starts
+# the upload workflow, only when something changed; the hosting keeps its own content. Uses the built-in token and DEPLOY_KEY, nothing personal.
+# Hourly on purpose: in a private repository every run counts as one minute.
+name: Content from the hosting
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write   # to start the upload workflow after a commit
+concurrency:
+  group: cv
+  cancel-in-progress: false
+jobs:
+  sync:
+    if: vars.CONTENT_FROM_SERVER == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      CONTENT_FROM_SERVER: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Read the content from the hosting
+        id: pull
+        env:
+          DEPLOY_URL: ${{ secrets.DEPLOY_URL }}
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+        run: python3 tools/hostlayer/deploy.py pull-content .
+      - uses: actions/setup-node@v4
+        if: steps.pull.outputs.changed == 'true'
+        with:
+          node-version: 22
+      - name: Build PDFs and project pages
+        if: steps.pull.outputs.changed == 'true'
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.56.1
+          npx playwright install --with-deps chromium
+          python3 -m http.server 8765 >/dev/null 2>&1 &
+          sleep 2
+          node tools/build-cv.js
+          node tools/build-pages.js
+          node tools/build-stamp.js
+      - name: Commit and send
+        if: steps.pull.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A content.json content.en.json assets/uploads assets/cv assets/og proiecte sitemap.xml
+          if git diff --cached --quiet; then echo "No change"; exit 0; fi
+          git commit -m "Conținut din panou, cu CV, portofoliu și pagini proiecte refăcute"
+          git pull --rebase origin main
+          git push origin HEAD:main
+          gh workflow run deploy.yml --ref main -f action=deploy

@@ -5,12 +5,14 @@
  * Uploads can never replace this file, .htaccess, .user.ini or deliver any PHP: only the site's own file types.
  *
  * Request: POST over HTTPS, body = zip, headers
- *   X-HD-Time (unix seconds), X-HD-Nonce (32 hex), X-HD-Action (deploy | rollback | check),
+ *   X-HD-Time (unix seconds), X-HD-Nonce (32 hex), X-HD-Action (deploy | rollback | check | content),
  *   X-HD-Signature = hex HMAC-SHA256(key, "v1\n" time "\n" nonce "\n" action "\n" sha256hex(body))
  * The key is in husanudaniel/private/deploy.key (outside the web root). Without it, every request is refused.
  * Replies are JSON {ok, code, …} with short generic codes, never paths or details. When an upload or rollback fails:
  *   snapshot-failed = nothing was changed; …-failed-restored = the site is exactly as before (checked by hash);
  *   …-failed-partial = some files could not be put back (logged; the snapshot stays in private/previous).
+ * Once the panel has saved something (private/content-owner.json exists), content.json, content.en.json and
+ * assets/uploads/ belong to this server: an upload or a rollback never writes, replaces or deletes them.
  */
 declare(strict_types=1);
 
@@ -73,6 +75,35 @@ function okPath(string $p): bool
         if ($mid === '' || preg_match('/^(ph|cgi|pl$|py|sh|asp|jsp|htm|ht|ini|inc|exe|so$|fcgi|shtm|svgz)/', $mid)) return false;
     }
     return true;
+}
+
+/* what the panel owns after its first save */
+function isContent(string $p): bool
+{
+    $p = strtolower($p);
+    return $p === 'content.json' || $p === 'content.en.json' || str_starts_with($p, 'assets/uploads/');
+}
+
+/* Waits for a save that is just being written; from here to the end of the request the panel cannot write. */
+function lockContent(): void
+{
+    global $PRIV;
+    static $keep = null;
+    $keep = @fopen("$PRIV/content.lock", 'c');
+    if (!$keep || !flock($keep, LOCK_EX)) fail(500, 'private-not-writable');
+}
+
+function serverOwnsContent(): bool
+{
+    global $PRIV;
+    clearstatcache();
+    return file_exists("$PRIV/content-owner.json");
+}
+
+function withoutContent(array $m): array
+{
+    $m['files'] = array_filter($m['files'], fn($p) => !isContent((string)$p), ARRAY_FILTER_USE_KEY);
+    return $m;
 }
 
 function rrm(string $d): void
@@ -248,7 +279,7 @@ $n   = (string)($_SERVER['HTTP_X_HD_NONCE'] ?? '');
 $a   = (string)($_SERVER['HTTP_X_HD_ACTION'] ?? '');
 $sig = strtolower((string)($_SERVER['HTTP_X_HD_SIGNATURE'] ?? ''));
 if (!preg_match('/^\d{9,11}$/D', $t) || !preg_match('/^[0-9a-f]{32}$/D', $n)
-    || !in_array($a, ['deploy', 'rollback', 'check'], true) || !preg_match('/^[0-9a-f]{64}$/D', $sig)) fail(400, 'bad-request');
+    || !in_array($a, ['deploy', 'rollback', 'check', 'content'], true) || !preg_match('/^[0-9a-f]{64}$/D', $sig)) fail(400, 'bad-request');
 
 $len = $_SERVER['CONTENT_LENGTH'] ?? '';
 if (!is_numeric($len)) fail(411, 'length-required');
@@ -275,7 +306,10 @@ if (isset($seen[$n])) fail(409, 'replay');
 $seen[$n] = time();
 try { writeAtomic($seenFile, json_encode($seen)); } catch (Throwable) { fail(500, 'private-not-writable'); }
 
+lockContent();
+$owned = serverOwnsContent();
 $current = readManifest("$PRIV/deployed.json");
+if ($owned) $current = withoutContent($current);
 
 if ($a === 'check') {
     reply(200, 'ready', [
@@ -286,6 +320,7 @@ if ($a === 'check') {
         'public_writable' => is_writable($PUB),
         'version' => $current['version'],
         'files' => count($current['files']),
+        'content_owner' => $owned ? 'server' : 'repo',
         'rollback' => is_file("$PRIV/previous/.manifest.json"),
         // what the panel (/panou/) needs
         'sqlite' => class_exists('PDO') && in_array('sqlite', PDO::getAvailableDrivers(), true),
@@ -297,12 +332,32 @@ if ($a === 'check') {
     ]);
 }
 
+// what the site shows now, for the workflow that makes the PDFs and project pages (all of it is public anyway)
+if ($a === 'content') {
+    if (is_file("$PRIV/content-pending.json")) fail(409, 'busy');
+    $ro = @file_get_contents("$PUB/content.json");
+    $en = is_file("$PUB/content.en.json") ? @file_get_contents("$PUB/content.en.json") : "{}\n";
+    if ($ro === false || $en === false) fail(500, 'no-content');
+    $uploads = [];
+    foreach (glob("$PUB/assets/uploads/*") ?: [] as $f) {
+        $p = 'assets/uploads/' . basename($f);
+        if (is_file($f) && !is_link($f) && okPath($p)) $uploads[$p] = hash_file('sha256', $f);
+    }
+    reply(200, 'content', ['owner' => $owned ? 'server' : 'repo', 'content.json' => $ro, 'content.en.json' => $en, 'uploads' => (object)$uploads]);
+}
+
 $stage = "$PRIV/staging";
 rrm($stage);
 
 if ($a === 'rollback') {
     $prev = readManifest("$PRIV/previous/.manifest.json");
     if (!$prev['files']) fail(409, 'no-previous');
+    // that version may be from a time when the content was not in the uploads: then the content of now stays as it is
+    $keep = $owned || !isset($prev['files']['content.json']);
+    if ($keep) {
+        $prev = withoutContent($prev);
+        if (!$prev['files']) fail(409, 'no-previous');
+    }
     try {   // a copy, so that the swap below never consumes the files of private/previous
         mkdirs($stage);
         foreach ($prev['files'] as $p => $h) {
@@ -313,6 +368,7 @@ if ($a === 'rollback') {
         rrm($stage);
         fail(500, 'rollback-not-started');
     }
+    if ($keep) $prev['files'] += array_filter($current['files'], fn($p) => isContent((string)$p) && is_file("$PUB/$p"), ARRAY_FILTER_USE_KEY);
     try {
         [$changed, $removed] = apply($stage, $prev, $current, $PUB, $PRIV, 'rollback');
     } catch (Failed $e) {
@@ -382,6 +438,7 @@ $z->close();
 if (!is_array(json_decode((string)file_get_contents("$stage/content.json"), true))) { rrm($stage); fail(400, 'bad-content'); }
 $new['version'] = isset($new['files']['version.txt']) ? substr(trim((string)file_get_contents("$stage/version.txt")), 0, 80) : '';
 $new['time'] = gmdate('Y-m-d\TH:i:s\Z');
+if ($owned) $new = withoutContent($new);   // they stay in the staging folder, which is thrown away
 
 try {
     [$changed, $removed] = apply($stage, $new, $current, $PUB, $PRIV, 'deploy');
@@ -394,4 +451,4 @@ try {
 }
 rrm($stage);
 logline('deployed', "version={$new['version']} files=" . count($new['files']) . " changed=$changed removed=$removed");
-reply(200, 'deployed', ['version' => $new['version'], 'files' => count($new['files']), 'changed' => $changed, 'removed' => $removed]);
+reply(200, 'deployed', ['content' => $owned ? 'kept' : 'uploaded', 'version' => $new['version'], 'files' => count($new['files']), 'changed' => $changed, 'removed' => $removed]);

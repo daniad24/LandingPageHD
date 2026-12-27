@@ -5,6 +5,8 @@
   deploy.py send  <site.zip>                                upload it; then check version.txt on the site
   deploy.py rollback                                        put back the version that was online before the last upload
   deploy.py check                                           ask the receiver what it can do (PHP limits, zip, version)
+  deploy.py pull-content <repo-folder>                      copy the content the panel saved on the server into the repo folder;
+                                                            prints changed=true|false (also to $GITHUB_OUTPUT)
   deploy.py first-time <site-folder> <out.zip>              zip to upload ONCE with the File Manager (no key inside)
   deploy.py panou-package <out.zip>                         the panel (husanudaniel/public/panou/), to upload ONCE (no secret inside)
   deploy.py new-key [--repo OWNER/NAME] [--url URL] [--out FOLDER]
@@ -165,6 +167,74 @@ def cmd_check(a):
         sys.exit(1)
 
 
+UPLOAD = re.compile(r"^assets/uploads/[A-Za-z0-9][A-Za-z0-9._-]*$")
+
+
+def fetch_upload(p, want):
+    url = f"{site_origin()}/{p}?h={want[:16]}"  # the hash in the address: never an old copy from the CDN
+    req = urllib.request.Request(url, headers={"User-Agent": "hd-deploy/1"})
+    if os.environ.get("HD_TEST_INSECURE") == "1":
+        req.add_header("X-Forwarded-Proto", "https")
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            data = r.read(26 * 1024 * 1024)
+    except (urllib.error.URLError, OSError) as e:
+        die(f"could not read {p} ({type(e).__name__}): nothing was changed")
+    if hashlib.sha256(data).hexdigest() != want:
+        die(f"{p} does not match its hash: nothing was changed")
+    return data
+
+
+def cmd_pull_content(a):
+    """Everything is read and checked first; only then is the folder changed."""
+    root = Path(a.folder)
+    if not (root / "content.json").is_file() or not (root / "tools").is_dir():
+        die(f"{a.folder} is not the repo folder")
+    status, res = signed("content")
+    if not res.get("ok"):
+        die(f"the server did not give its content (HTTP {status}): {res.get('code')}")
+    if res.get("owner") != "server":
+        die("the panel has not taken over the content on the server yet: nothing to copy")
+    texts = {}
+    for f in ("content.json", "content.en.json"):
+        try:
+            ok = isinstance(json.loads(res[f]), dict)
+        except (KeyError, TypeError, ValueError):
+            ok = False
+        if not ok:
+            die(f"{f} from the server is not valid: nothing was changed")
+        texts[f] = res[f].encode()
+    if not isinstance(json.loads(res["content.json"]).get("projects"), list):
+        die("content.json from the server has no projects: nothing was changed")
+    theirs = res.get("uploads")
+    if not isinstance(theirs, dict) or any(not UPLOAD.match(p) or not ok_path(p) or not re.fullmatch(r"[0-9a-f]{64}", str(h)) for p, h in theirs.items()):
+        die("the list of files from the server is not valid: nothing was changed")
+    folder = root / "assets" / "uploads"
+    ours = {f"assets/uploads/{f.name}": f for f in folder.glob("*") if f.is_file() and not f.name.startswith(".")} if folder.is_dir() else {}
+    new = {p: fetch_upload(p, h) for p, h in theirs.items()
+           if p not in ours or hashlib.sha256(ours[p].read_bytes()).hexdigest() != h}
+    gone = [p for p in ours if p not in theirs]
+    try:
+        stamp = json.loads((root / "assets/cv/build.json").read_text())
+    except (OSError, ValueError):
+        stamp = {}
+    version = hashlib.sha256(texts["content.json"] + b"\0" + texts["content.en.json"]).hexdigest()[:16]
+    changed = bool(new or gone) or stamp.get("source") != "server" or stamp.get("content") != version \
+        or any((root / f).read_bytes() != t for f, t in texts.items() if (root / f).exists()) or not (root / "content.en.json").exists()
+    if changed:
+        folder.mkdir(parents=True, exist_ok=True)
+        for p, data in {**texts, **new}.items():
+            (root / p).write_bytes(data)
+        for p in gone:
+            ours[p].unlink()
+    print(f"deploy: content {version}, {len(new)} new files, {len(gone)} removed")
+    line = f"changed={'true' if changed else 'false'}"
+    print(line)
+    if os.environ.get("GITHUB_OUTPUT"):
+        with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
+            fh.write(line + "\n")
+
+
 def cmd_first_time(a):
     root, files = site_files(a.folder)
     files = [f for f in files if f != "version.txt"]
@@ -233,6 +303,7 @@ def main():
     x = s.add_parser("rollback"); x.add_argument("--no-verify", action="store_true"); x.set_defaults(fn=cmd_rollback)
     x = s.add_parser("check"); x.set_defaults(fn=cmd_check)
     x = s.add_parser("first-time"); x.add_argument("folder"); x.add_argument("out"); x.set_defaults(fn=cmd_first_time)
+    x = s.add_parser("pull-content"); x.add_argument("folder"); x.set_defaults(fn=cmd_pull_content)
     x = s.add_parser("panou-package"); x.add_argument("out"); x.set_defaults(fn=cmd_panou_package)
     x = s.add_parser("new-key"); x.add_argument("--repo", default="daniad24/LandingPageHD"); x.add_argument("--url")
     x.add_argument("--out", default="~/Desktop/husanudaniel-cheie"); x.add_argument("--force", action="store_true")
