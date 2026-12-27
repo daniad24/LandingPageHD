@@ -84,6 +84,7 @@
       if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(p.email).then(function () { C.toast(L("emailCopied")); }); else location.href = "mailto:" + p.email; } });
     if (p.email) list.push({ g: L("cmdAct"), t: L("write"), ic: "✉", run: function () { location.href = "mailto:" + p.email; } });
     if (ctx.cvUrl) list.push({ g: L("cmdAct"), t: L("cv"), sub: "PDF", ic: "⤓", run: function () { var a = document.createElement("a"); a.href = ctx.cvUrl; a.download = ""; document.body.appendChild(a); a.click(); a.remove(); } });
+    if (ctx.euUrl) list.push({ g: L("cmdAct"), t: L("cvEu"), sub: "PDF", ic: "⤓", run: function () { var a = document.createElement("a"); a.href = ctx.euUrl; a.download = ""; a.setAttribute("data-eu", ""); document.body.appendChild(a); a.click(); a.remove(); } });
     if (ctx.pfUrl) list.push({ g: L("cmdAct"), t: L("portfolio"), sub: "PDF", ic: "▤", run: function () { var a = document.createElement("a"); a.href = ctx.pfUrl; a.download = ""; document.body.appendChild(a); a.click(); a.remove(); } });
     list.push({ g: L("cmdAct"), t: L("save"), ic: "☺", run: function () { click("vcf"); } });
     list.push({ g: L("cmdAct"), t: L("qrShow"), ic: "▦", run: function () { click("qr"); } });
@@ -221,7 +222,7 @@
   window.PLUS = {
     approach: approach, preview: PREVIEW,
     mount: function (root, c, sig, o) {
-      ctx = { c: c, lang: o.lang, cvUrl: o.cvUrl, pfUrl: o.pfUrl, openProject: o.openProject };
+      ctx = { c: c, lang: o.lang, cvUrl: o.cvUrl, euUrl: o.euUrl, pfUrl: o.pfUrl, openProject: o.openProject };
       timeline(root, c, sig); approachMount(root, sig);
       if (o.first) heroName(root);
       cmdButton(root); keys(); eggWire(root);

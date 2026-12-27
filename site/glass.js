@@ -4,7 +4,8 @@
   var C = window.CV, I = C.I, e = C.esc;
 
   var DICT = {
-    ro: { write: "Scrie-mi", call: "Sună", share: "Distribuie", save: "Salvează", cv: "Descarcă CV", now: "Acum", about: "Despre",
+    ro: { write: "Scrie-mi", call: "Sună", share: "Distribuie", save: "Salvează", cv: "Descarcă CV",
+      cvMine: "CV-ul meu", cvBest: "Recomandat", cvEu: "CV Europass", cvEuSub: "Formatul standard european", cvEuOther: "Formatul standard european, în engleză", now: "Acum", about: "Despre",
       skills: "Competențe", projects: "Proiecte", xp: "Experiență & educație", xpShort: "Experiență", contact: "Contact",
       contactTitle: "Hai să ținem legătura.", profile: "Profil", open: "Deschide site-ul", saved: "Contact salvat ✓", copied: "Link copiat ✓",
       close: "Închide", theme: "Schimbă tema (luminoasă / întunecată)", lang: "Switch to English", swipe: "Glisează", tap: "Atinge pentru detalii",
@@ -17,7 +18,8 @@
       caseStudy: "Studiu de caz", shareProject: "Distribuie", screens: "Capturi de ecran", demo: "demo animat", demoBtn: "Pornește sau oprește demo-ul", screen: "captura", nextProject: "Proiectul următor",
       cmdPh: "Caută sau sari la…", cmdOpen: "Căutare rapidă", cmdSec: "Secțiuni", cmdProj: "Proiecte", cmdAct: "Acțiuni", cmdNone: "Nimic găsit",
       copyEmail: "Copiază emailul", approach: "Cum lucrez", example: "Exemplu: ", previewOnly: "Previzualizare · nu e publică încă", portfolio: "Descarcă portofoliul", emailCopied: "Email copiat ✓", top: "Sus", cmdTip: "pentru căutare rapidă" },
-    en: { write: "Email me", call: "Call", share: "Share", save: "Save contact", cv: "Download CV", now: "Now", about: "About",
+    en: { write: "Email me", call: "Call", share: "Share", save: "Save contact", cv: "Download CV",
+      cvMine: "My CV", cvBest: "Recommended", cvEu: "Europass CV", cvEuSub: "The European standard format", cvEuOther: "The European standard format, in Romanian", now: "Now", about: "About",
       skills: "Skills", projects: "Projects", xp: "Experience & education", xpShort: "Experience", contact: "Contact",
       contactTitle: "Let’s stay in touch.", profile: "Profile", open: "Open website", saved: "Contact saved ✓", copied: "Link copied ✓",
       close: "Close", theme: "Switch theme (light / dark)", lang: "Schimbă în română", swipe: "Swipe", tap: "Tap for details",
@@ -48,7 +50,9 @@
         (tel ? '<a class="btn" href="tel:' + e(tel) + '">' + I.phone + L("call") + '</a>' : "") +
         '<button class="btn" data-act="share">' + I.share + L("share") + '</button>' +
         '<button class="btn" data-act="vcf">' + I.contact + L("save") + '</button>' +
-        (t.cvUrl ? '<a class="btn" href="' + e(t.cvUrl) + '" download>' + CV_ICON + L("cv") + '</a>' : "") + '</div></section>';
+        // two versions → a small menu; without an Europass file the button downloads the CV directly
+        (t.cvUrl && t.euUrl ? '<button class="btn" data-act="cv" aria-haspopup="menu" aria-expanded="false">' + CV_ICON + L("cv") + '<svg class="cv-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'
+          : t.cvUrl ? '<a class="btn" href="' + e(t.cvUrl) + '" download>' + CV_ICON + L("cv") + '</a>' : "") + '</div></section>';
     };
     t.photo = function (cls, inner) {
       // Phone showcase: one portrait screenshot per project, switched by showcase() below. Falls back to the photo.
@@ -271,8 +275,47 @@
 
   // Wires everything once a variant has written its markup into `root`.
   var wired = { specular: false }, sheetOpen = null, current = null;
+  /* ---------- the CV button's menu: my CV first (recommended), Europass second ---------- */
+  var cvm = null;
+  function closeCv(back) {
+    if (!cvm) return;
+    var m = cvm; cvm = null;
+    m.off.abort(); m.el.remove(); m.btn.setAttribute("aria-expanded", "false");
+    if (back) m.btn.focus({ preventScroll: true });
+  }
+  function cvMenu(btn) {
+    if (cvm) return closeCv(true);
+    var o = cvFiles, el = document.createElement("div"), off = new AbortController(), sig = { signal: off.signal };
+    el.className = "cv-menu"; el.setAttribute("role", "menu"); el.setAttribute("aria-label", L("cv"));
+    el.innerHTML = '<a role="menuitem" tabindex="-1" class="cv-main" href="' + e(o.cv) + '" download><span><b>' + L("cvMine") + '</b><small>PDF</small></span><em>' + L("cvBest") + "</em></a>" +
+      '<a role="menuitem" tabindex="-1" class="cv-eu" data-eu href="' + e(o.eu) + '" download="Daniel-Husanu-Europass-' + (o.other ? (lang === "ro" ? "EN" : "RO") : lang.toUpperCase()) + '.pdf"><span><b>' + L("cvEu") + "</b><small>" + L(o.other ? "cvEuOther" : "cvEuSub") + " · PDF</small></span></a>";
+    document.body.appendChild(el);
+    var r = btn.getBoundingClientRect(), w = el.offsetWidth, hh = el.offsetHeight, up = r.bottom + 8 + hh > innerHeight - 8 && r.top - 8 - hh > 8;
+    el.style.left = Math.max(8, Math.min(r.left, document.documentElement.clientWidth - w - 8)) + "px";
+    el.style.top = (up ? r.top - 8 - hh : r.bottom + 8) + "px";
+    cvm = { el: el, btn: btn, off: off };
+    btn.setAttribute("aria-expanded", "true");
+    var items = [].slice.call(el.querySelectorAll("a"));
+    items[0].focus({ preventScroll: true });
+    requestAnimationFrame(function () { el.classList.add("on"); });
+    el.addEventListener("keydown", function (ev) {
+      var i = items.indexOf(document.activeElement), k = ev.key;
+      if (k === "ArrowDown") i = (i + 1) % items.length; else if (k === "ArrowUp") i = (i - 1 + items.length) % items.length;
+      else if (k === "Home") i = 0; else if (k === "End") i = items.length - 1;
+      else if (k === " ") { ev.preventDefault(); document.activeElement.click(); return; }
+      else if (k === "Escape") { ev.preventDefault(); ev.stopPropagation(); closeCv(true); return; }
+      else { if (k === "Tab") closeCv(true); return; }   // Tab goes on from the button, as in any menu
+      ev.preventDefault(); items[i].focus();
+    }, sig);
+    el.addEventListener("click", function () { setTimeout(function () { closeCv(true); }, 0); }, sig);   // after the download has started
+    document.addEventListener("pointerdown", function (ev) { if (!el.contains(ev.target) && !btn.contains(ev.target)) closeCv(false); }, sig);
+    addEventListener("scroll", function () { closeCv(el.contains(document.activeElement)); }, { passive: true, signal: off.signal });
+    addEventListener("resize", function () { closeCv(el.contains(document.activeElement)); }, sig);
+  }
+  var cvFiles = {};
+
   function wire(root, c) {
-    current = c;
+    current = c; closeCv(false);
     var p = c.profile || {};
     if (!sheetOpen) sheetOpen = sheetFor(function () { return current; });
     var open = sheetOpen;
@@ -283,7 +326,8 @@
       var a = ev.target.closest("[data-act]");
       if (a) {
         var act = a.getAttribute("data-act");
-        if (act === "share") C.share(p);
+        if (act === "cv") cvMenu(a);
+        else if (act === "share") C.share(p);
         else if (act === "theme") toggleTheme();
         else if (act === "qr") { if (window.MORE) window.MORE.showQR(); }
         else if (act === "lang") { if (window.GLASS.onLang) window.GLASS.onLang(lang === "ro" ? "en" : "ro"); }
@@ -316,7 +360,7 @@
   }
   if (sys.addEventListener) sys.addEventListener("change", followSystem); else if (sys.addListener) sys.addListener(followSystem);
 
-  window.GLASS = { tiles: T, wire: wire, L: L, applyTheme: applyTheme, current: function () { return current; },
+  window.GLASS = { setCv: function (o) { cvFiles = o; }, tiles: T, wire: wire, L: L, applyTheme: applyTheme, current: function () { return current; },
     setLang: function (l) { lang = l === "en" ? "en" : "ro"; document.documentElement.lang = lang; }, lang: function () { return lang; } };
   document.body.insertAdjacentHTML("afterbegin", '<div class="blobs" aria-hidden="true"><i></i><i></i><i></i><i></i></div>');
 })();

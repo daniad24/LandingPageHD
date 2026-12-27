@@ -247,3 +247,21 @@ svg { width: 18px; height: 18px; fill: currentColor; flex-shrink: 0; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .45s; animation-timing-function: cubic-bezier(.22, 1, .36, 1); }
 .foot { flex-wrap: wrap; row-gap: 8px; }
 .foot-qr { border: 0; background: none; padding: 0; font: inherit; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+/* ---------- the CV button's menu ---------- */
+.cv-chev { width: 16px; height: 16px; margin: 0 -4px 0 -2px; }
+.cv-menu { position: fixed; z-index: 45; width: min(310px, calc(100vw - 16px)); padding: 8px; border-radius: 24px; background: #fbf7f2; color: var(--text);
+  box-shadow: inset 0 0 0 1px rgba(26, 23, 20, .08), 0 24px 60px -18px rgba(40, 20, 5, .45); opacity: 0; transform: translate3d(0, -6px, 0) scale(.98); transition: opacity .16s, transform .22s var(--out); }
+.cv-menu.on { opacity: 1; transform: none; }
+.cv-menu a { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; padding: 9px 14px; border-radius: 17px; outline: none; }
+.cv-menu b { display: block; font-size: 15px; }
+.cv-menu small { display: block; font-size: 12.5px; color: var(--muted); }
+.cv-menu em { flex: none; padding: 4px 9px; border-radius: 999px; font: 700 11.5px "Inter", sans-serif; color: #fff; background: #c2410c; }
+.cv-menu .cv-main { background: rgba(234, 88, 12, .1); }
+.cv-menu .cv-eu { margin-top: 4px; }
+.cv-menu .cv-eu b { font-weight: 500; font-size: 14px; }
+.cv-menu a:hover { background: rgba(26, 23, 20, .06); } .cv-menu .cv-main:hover { background: rgba(234, 88, 12, .17); }
+.cv-menu a:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
+[data-theme="dark"] .cv-menu { background: #26211d; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1), 0 24px 60px -18px rgba(0, 0, 0, .8); }
+[data-theme="dark"] .cv-menu a:hover { background: rgba(255, 255, 255, .08); } [data-theme="dark"] .cv-menu .cv-main { background: rgba(249, 115, 22, .16); }
+@media (prefers-reduced-motion: reduce) { .cv-menu { transition: none; transform: none; } }
