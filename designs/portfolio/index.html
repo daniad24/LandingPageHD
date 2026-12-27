@@ -7,7 +7,9 @@
 <title>Daniel Husanu – Portofoliu</title>
 <link rel="stylesheet" href="../../site/fonts.css">
 <style>
-/* A4 landscape print template for the downloadable portfolio (?lang=ro|en). Rendered to PDF by tools/build-cv.js */
+/* A4 landscape print template for the downloadable portfolio (?lang=ro|en). Rendered to PDF by tools/build-cv.js
+   No blurred shadows and no gradients to transparent: Chrome writes them as soft masks, and iPhones draw those as solid boxes
+   (tools/build-cv.js stops if one comes back). Rings without blur are fine. */
 @page { size: A4 landscape; margin: 0; }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: #e9e4de; }
@@ -19,7 +21,8 @@ body { font: 9pt/1.5 "Inter", "Helvetica Neue", Arial, sans-serif; color: #1a171
 .ft b { color: #6f6861; font-weight: 600; }
 
 /* cover */
-.cover { display: grid; grid-template-columns: 1.15fr 1fr; background: radial-gradient(120mm 120mm at 0 0, #ffd9bd, transparent 70%), radial-gradient(110mm 110mm at 100% 100%, #ffe3b0, transparent 70%), #fbf3ea; }
+.cover { display: grid; grid-template-columns: 1.15fr 1fr; 
+  background: radial-gradient(84mm 84mm at 0 0, #ffd9bd, #fbf3ea) 0 0 / 84mm 84mm no-repeat, radial-gradient(77mm 77mm at 100% 100%, #ffe3b0, #fbf3ea) 100% 100% / 77mm 77mm no-repeat, #fbf3ea; }
 .cover .l { padding: 22mm 10mm 20mm 18mm; display: flex; flex-direction: column; }
 .kick { font-size: 8pt; letter-spacing: .16em; text-transform: uppercase; color: #ea580c; font-weight: 700; display: flex; align-items: center; gap: 2.4mm; }
 .kick::before { content: ""; width: 1.8mm; height: 1.8mm; border-radius: 50%; background: #ea580c; box-shadow: 0 0 0 .9mm rgba(234, 88, 12, .18); }
@@ -31,7 +34,7 @@ body { font: 9pt/1.5 "Inter", "Helvetica Neue", Arial, sans-serif; color: #1a171
 .ct span { display: flex; align-items: center; gap: 2.4mm; }
 .ct svg { width: 3.8mm; height: 3.8mm; fill: #ea580c; }
 .cover .r { padding: 22mm 18mm 20mm 6mm; display: flex; flex-direction: column; justify-content: center; }
-.photo { width: 44mm; height: 44mm; border-radius: 50%; overflow: hidden; margin-bottom: 10mm; box-shadow: 0 0 0 1.6mm #fff, 0 5mm 12mm -5mm rgba(234, 88, 12, .55); }
+.photo { width: 44mm; height: 44mm; border-radius: 50%; overflow: hidden; margin-bottom: 10mm; box-shadow: 0 0 0 1.6mm #fff; }
 .photo img { width: 100%; height: 100%; object-fit: cover; }
 .toc h2 { margin: 0 0 4mm; font-size: 8pt; letter-spacing: .14em; text-transform: uppercase; color: #8a8178; }
 .toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2.6mm; }
@@ -43,10 +46,10 @@ body { font: 9pt/1.5 "Inter", "Helvetica Neue", Arial, sans-serif; color: #1a171
 /* one project per page */
 .proj { display: grid; grid-template-columns: 150mm 1fr; gap: 0; }
 .proj .vis { padding: 14mm 8mm 18mm 14mm; display: flex; flex-direction: column; gap: 5mm; }
-.hero { border-radius: 4mm; overflow: hidden; aspect-ratio: 16 / 10; background: #1a1714; box-shadow: 0 6mm 14mm -8mm rgba(70, 40, 15, .45); }
+.hero { border-radius: 4mm; overflow: hidden; aspect-ratio: 16 / 10; background: #1a1714; box-shadow: 0 0 0 .25mm #e6dbcf; }
 .hero img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
-.shots { display: flex; gap: 4mm; height: 72mm; }
-.shots img { height: 100%; width: auto; border-radius: 3.2mm; box-shadow: 0 0 0 .25mm #e6dbcf, 0 4mm 9mm -6mm rgba(70, 40, 15, .4); }
+.shots { display: flex; gap: 4mm; } /* its height is set below, so the row always fits the column */
+.shots img { flex: none; height: 100%; width: auto; border-radius: 3.2mm; box-shadow: 0 0 0 .25mm #e6dbcf; }
 .proj .txt { padding: 14mm 14mm 18mm 4mm; display: flex; flex-direction: column; }
 .proj h2 { margin: 3mm 0 2mm; font-size: 24pt; line-height: 1.05; letter-spacing: -.04em; }
 .lead { margin: 0 0 3mm; font-size: 10.4pt; line-height: 1.45; font-weight: 500; color: #2b2622; }
@@ -121,7 +124,10 @@ body { font: 9pt/1.5 "Inter", "Helvetica Neue", Arial, sans-serif; color: #1a171
         [].forEach.call(document.querySelectorAll(".shots"), function (row) {
           [].slice.call(row.children).forEach(function (im) { if (!im.naturalWidth || im.naturalWidth > im.naturalHeight) im.remove(); });
           [].slice.call(row.children).forEach(function (im, k) { if (k > 3) im.remove(); });
-          if (!row.children.length) row.remove();
+          if (!row.children.length) { row.remove(); return; }
+          // same height for all, as tall as the column's width allows (88 mm at most: what is left under the cover)
+          var W = 128, GAP = 4, ratios = [].reduce.call(row.children, function (s, im) { return s + im.naturalWidth / im.naturalHeight; }, 0);
+          row.style.height = Math.min(88, (W - GAP * (row.children.length - 1)) / ratios).toFixed(2) + "mm";
         });
         // long texts get a slightly smaller size so each project stays on one page
         [].forEach.call(document.querySelectorAll(".proj .txt"), function (t) {

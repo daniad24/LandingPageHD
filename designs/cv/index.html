@@ -7,7 +7,9 @@
 <title>Daniel Husanu – CV</title>
 <link rel="stylesheet" href="../../site/fonts.css">
 <style>
-/* A4 print template for the downloadable CV (?lang=ro|en). Rendered to PDF by tools/build-cv.js */
+/* A4 print template for the downloadable CV (?lang=ro|en). Rendered to PDF by tools/build-cv.js
+   No blurred shadows and no gradients to transparent: Chrome writes them as soft masks, and iPhones draw those as solid boxes
+   (tools/build-cv.js stops if one comes back). Rings without blur are fine. */
 @page { size: A4; margin: 0; }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: #e9e4de; }
@@ -16,7 +18,7 @@ body { font: 9.2pt/1.48 "Inter", "Helvetica Neue", Arial, sans-serif; color: #1a
 @media screen { .page { margin: 24px auto; box-shadow: 0 20px 60px -20px rgba(0, 0, 0, .3); } }
 aside { background: linear-gradient(170deg, #fbf3ea, #f3e8dc); padding: 14mm 8mm 10mm 10mm; }
 main { padding: 14mm 13mm 10mm 11mm; }
-.photo { width: 34mm; height: 34mm; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 1.4mm #fff, 0 4mm 9mm -4mm rgba(234, 88, 12, .5); margin-bottom: 8mm; }
+.photo { width: 34mm; height: 34mm; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 1.4mm #fff; margin-bottom: 8mm; }
 .photo img { width: 100%; height: 100%; object-fit: cover; }
 h1 { margin: 0; font-size: 27pt; line-height: 1; letter-spacing: -.04em; font-weight: 800; }
 h1 span { color: #8a8178; font-weight: 500; }
