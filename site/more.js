@@ -74,6 +74,7 @@
     else if (/^tel:/.test(h)) track("suna");
     else if (/^mailto:/.test(h)) track("email");
     else if (/wa\.me/.test(h)) track("whatsapp");
+    else if (a.hasAttribute("data-eu")) track("cv-europass");
     else if (/portof|portfolio/i.test(h)) track("portofoliu-pdf");
     else if (/\.pdf$/i.test(h)) track("cv-pdf");
     else if (/instagram\.com/.test(h)) track("instagram");

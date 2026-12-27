@@ -384,7 +384,7 @@
       ["name", "Nume", "t"], ["title", "Titlu / funcție", "t", 1], ["headline", "Titlu mare (prima secțiune)", "t", 1],
       ["tagline", "Descriere scurtă", "ta", 1], ["location", "Locație", "t", 1], ["availability", "Disponibilitate (gol = nu apare)", "t", 1],
       ["photo", "Poză de profil", "img"], ["email", "Email", "email"], ["formEmail", "Email pentru formularul de contact (gol = emailul de mai sus)", "email"],
-      ["phone", "Telefon", "tel"], ["whatsapp", "WhatsApp (doar cifre, cu prefixul țării)", "t"], ["website", "Website", "url"], ["cvFile", "CV (PDF)", "pdf"]] },
+      ["phone", "Telefon", "tel"], ["whatsapp", "WhatsApp (doar cifre, cu prefixul țării)", "t"], ["website", "Website", "url"], ["europass", "CV Europass", "europass"]] },
     { k: "about", label: "Despre mine", type: "str", field: ["about", "Text", "ta", 1] },
     { k: "stats", label: "Cifre", type: "list", title: "value", sub: "label", fields: [["value", "Valoare", "t", 1], ["label", "Etichetă", "t", 1]], tpl: { value: "", label: "" } },
     { k: "experience", label: "Experiență", type: "list", hide: true, title: "role", sub: "company", fields: [
@@ -511,6 +511,7 @@
     var wrap = h("div", { class: "field" + (tr ? " tr" : "") });
     var lid = uid();
     if (type === "gallery") return galleryField(f, roO);
+    if (type === "europass") return europassField(f, roO, getEn);
     if (!tr) {
       var isFile = type === "img" || type === "mp4" || type === "pdf";
       var prev = h("div", { class: "prev" }, mediaPreview(type, roO[key]));
@@ -542,6 +543,39 @@
         h("div", {}, h("label", { for: lid, class: "lang" }, h("abbr", { title: "Română" }, "RO")), cRo),
         h("div", {}, h("label", { for: eid, class: "lang" }, h("abbr", { title: "English" }, "EN"), " ", flag), cEn))]);
     return wrap;
+  }
+
+  /* The Europass PDF, one per language. An uploaded file is public at once, even before saving: the reminder comes first. */
+  function europassField(f, roO, getEn) {
+    var key = f[0], box = h("div", { class: "field eu" }, h("p", { class: "flabel", text: f[1] }),
+      h("p", { class: "small muted" }, "Opțional. Îl faci pe ", h("a", { href: "https://europass.europa.eu/ro", target: "_blank", rel: "noopener noreferrer" }, "site-ul oficial Europass"),
+        " și încarci aici PDF-ul. Cu el, butonul „Descarcă CV” de pe site arată două variante: CV-ul tău (recomandat) și Europass. Fără el, descarcă direct CV-ul tău."));
+    [["Română", function () { return roO; }], ["Engleză", getEn]].forEach(function (l) {
+      var line = h("div", { class: "eu-line" }), note = "";
+      function set(p) {
+        var o = l[1](true);
+        if (p) o[key] = p; else delete o[key];
+        note = p ? "" : "Dispare din buton după „Salvează”. PDF-ul rămâne public până îl ștergi din „Fișiere”.";
+        changed(); draw();
+      }
+      function draw() {
+        var cur = (l[1](false) || {})[key];
+        clear(line);
+        add(line, [h("div", {}, h("strong", { text: l[0] }), " ", cur ? h("a", { class: "small", href: fileSrc(cur), target: "_blank", rel: "noopener" }, String(cur).split("/").pop()) : h("span", { class: "small muted", text: "niciun fișier" })),
+          h("div", { class: "row-btns" },
+            uploadButton("pdf", false, function (r) { set(r[0].path); }, cur ? "Înlocuiește" : "Încarcă", europassReminder),
+            cur ? h("button", { type: "button", class: "btn small-btn", "aria-label": "Scoate fișierul Europass, " + l[0], onclick: function () { set(""); } }, "Scoate") : null),
+          note ? h("p", { class: "small muted eu-note", role: "status", text: note }) : null]);
+      }
+      draw(); box.appendChild(line);
+    });
+    return box;
+  }
+  function europassReminder() {
+    return dialog("Înainte să încarci", [h("p", { text: "Fișierul devine public imediat ce îl încarci: oricine îl poate descărca. Deschide PDF-ul și verifică să nu conțină:" }),
+      h("ul", { class: "changes" }, ["data nașterii", "adresa de acasă", "naționalitatea", "telefonul privat"].map(function (x) { return h("li", { text: x }); })),
+      h("p", { class: "small muted", text: "Dacă apar, scoate-le pe site-ul Europass și descarcă din nou PDF-ul." })],
+      [{ label: "Anulează", value: false }, { label: "Am verificat, aleg PDF-ul", value: true, primary: true }]);
   }
 
   function galleryField(f, roO) {
@@ -931,10 +965,11 @@
     return next(0).then(function (r) { if (r.length) toast(r.length === 1 ? "Încărcat." : "Încărcate: " + r.length + "."); return r; });
   }
 
-  function uploadButton(type, multiple, done, label) {
+  /* first: optional question before the file is chosen; resolves to true to go on */
+  function uploadButton(type, multiple, done, label, first) {
     var id = uid();
     var inp = h("input", { id: id, type: "file", class: "sr", accept: ACCEPT[type] || ACCEPT.any, multiple: multiple || null, tabindex: "-1" });
-    var btn = h("button", { type: "button", class: "btn small-btn", onclick: function () { inp.click(); } }, label || "Încarcă");
+    var btn = h("button", { type: "button", class: "btn small-btn", onclick: function () { if (first) first().then(function (ok) { if (ok) inp.click(); }); else inp.click(); } }, label || "Încarcă");
     inp.addEventListener("change", function () {
       if (!inp.files.length) return;
       btn.disabled = true;

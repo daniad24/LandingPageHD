@@ -20,6 +20,10 @@
     var sig = ac.signal, c = C.visible(l === "en" ? C.merge(base, en) : base);
     var t = G.tiles(c), projects = C.list(c.projects);
     t.cvUrl = "assets/cv/Daniel-Husanu-CV-" + l.toUpperCase() + ".pdf";
+    // Europass (optional, uploaded in the panel): this language's file, or the other one, said so in the menu
+    var euRo = (base.profile || {}).europass, euEn = ((en || {}).profile || {}).europass, eu = l === "en" ? euEn || euRo : euRo || euEn;
+    t.euUrl = typeof eu === "string" && /\.pdf$/i.test(eu) ? C.asset(eu) : "";
+    G.setCv({ cv: t.cvUrl, eu: t.euUrl, other: eu !== (l === "en" ? euEn : euRo) });
     var pfUrl = l === "en" ? "assets/cv/Daniel-Husanu-Portfolio-EN.pdf" : "assets/cv/Daniel-Husanu-Portofoliu-RO.pdf";
 
     var swipe = '<section class="glass swipe" id="despre" data-in>' +
@@ -54,7 +58,7 @@
     G.onShot = function (src, i, onSwitch) { wow.openProject(src, i, onSwitch); }; // tap on the phone in the first section
     mountSwipe(sig, wow);
     mountCoverflow(sig, wow, projects);
-    if (window.PLUS) PLUS.mount(root, c, sig, { lang: l, first: first, cvUrl: t.cvUrl, pfUrl: pfUrl, openProject: function (i) { if (cfApi) { scrollToEl("proiecte", function () { cfApi.openAt(i); }); } } });
+    if (window.PLUS) PLUS.mount(root, c, sig, { lang: l, first: first, cvUrl: t.cvUrl, euUrl: t.euUrl, pfUrl: pfUrl, openProject: function (i) { if (cfApi) { scrollToEl("proiecte", function () { cfApi.openAt(i); }); } } });
     // a shared link to a project (…/#proiect/monitor-spitale) opens its case study
     var m = first && location.hash.match(/^#proiect\/([\w-]+)/), k = m && cfApi ? cfApi.slugs.indexOf(m[1]) : -1;
     if (k > -1) { history.replaceState(null, "", location.pathname + location.search); scrollToEl("proiecte", function () { cfApi.openAt(k); }); }

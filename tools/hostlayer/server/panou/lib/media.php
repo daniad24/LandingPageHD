@@ -163,7 +163,7 @@ function media_usage(array $ro, array $en): array
             $label .= ' · ' . (string)($it['title'] ?? $it['name'] ?? $it['role'] ?? $it['label'] ?? ('#' . ($trail[1] + 1)));
         }
         $field = (string)($trail[isset($trail[1]) && is_int($trail[1]) ? 2 : 1] ?? '');
-        $names = ['photo' => 'poză', 'image' => 'copertă', 'gallery' => 'galerie', 'demo' => 'clip demo', 'logo' => 'logo', 'cvFile' => 'CV'];
+        $names = ['photo' => 'poză', 'image' => 'copertă', 'gallery' => 'galerie', 'demo' => 'clip demo', 'logo' => 'logo', 'cvFile' => 'CV', 'europass' => 'CV Europass'];
         if (isset($names[$field])) $label .= ' (' . $names[$field] . ')';
         if ($lang === 'en') $label .= ' – EN';
         $used[$p][$label] = true;
