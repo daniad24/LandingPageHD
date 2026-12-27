@@ -92,6 +92,7 @@ html.cm-on { overflow: hidden; }
 .cform .bad input, .cform .bad textarea { box-shadow: inset 0 0 0 2px #f87171; }
 .cform .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
 .cform button { justify-self: start; }
+.cform .cf-where { grid-column: 1 / -1; margin: 0; font-size: 12.5px; line-height: 1.45; opacity: .7; }
 .cform .cf-note { margin: 0; min-height: 1em; font-size: 14px; font-weight: 600; }
 .cform .cf-note a { text-decoration: underline; }
 .cform.sent .cf-note { color: #86efac; }

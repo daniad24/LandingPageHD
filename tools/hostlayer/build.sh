@@ -14,5 +14,8 @@ if [ "${NO_ADMIN:-}" = 1 ]; then KEEP=(); for x in "${ALLOW[@]}"; do [ "$x" = ad
 [ -e "$OUT" ] && [ -n "$(ls -A "$OUT")" ] && { echo "build: $OUT is not empty" >&2; exit 1; }
 mkdir -p "$OUT"
 git ls-files -z -- "${ALLOW[@]}" | tar --null -T - -cf - | tar -xf - -C "$OUT"
+# here the contact form is received by the panel (/panou/), not by FormSubmit: site/more.js reads this
+perl -pi -e 's/(<meta charset=[^>]*>)/$1\n<meta name="contact-form" content="server">/i' "$OUT/index.html"
+grep -q 'name="contact-form"' "$OUT/index.html" || { echo "build: contact-form not set" >&2; exit 1; }
 for f in index.html content.json site/app.js 404.html; do [ -s "$OUT/$f" ] || { echo "build: $f missing" >&2; exit 1; }; done
 echo "build: $(find "$OUT" -type f | wc -l | tr -d ' ') files, $(du -sh "$OUT" | cut -f1) in $OUT"

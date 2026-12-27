@@ -14,6 +14,8 @@ require __DIR__ . '/lib/passkey.php';
 require __DIR__ . '/lib/content.php';
 require __DIR__ . '/lib/media.php';
 require __DIR__ . '/lib/backup.php';
+require __DIR__ . '/lib/messages.php';
+require __DIR__ . '/lib/dash.php';
 
 security_headers();
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
@@ -37,6 +39,9 @@ try {
     if (!configured()) throw new ApiError('not-configured', 503);
     sync_users();
     switch ($a) {   // before sign-in
+        case 'contact':   // the site's form: public, limited in lib/messages.php
+            same_origin();
+            out(api_contact(body_json(24 * 1024)));
         case 'me': out(api_me());
         case 'login': out(api_login(body_json(8192)));
         case 'login-code': out(api_login_code(body_json(8192)));
@@ -75,6 +80,11 @@ try {
         'restore' => api_restore($s, $in),
         'media' => api_media(),
         'media-delete' => api_media_delete($s, $in),
+        'messages' => api_messages($in),
+        'message-set' => api_message_set($in),
+        'message-delete' => api_message_delete($in),
+        'dash' => api_dash(),
+        'visits' => api_visits(),
         'backup' => api_backup($s),
         default => throw new ApiError('not-found', 404),
     };

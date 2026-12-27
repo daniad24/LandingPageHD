@@ -29,6 +29,8 @@ function api_backup(array $s): never
         $z->addFromString("$d/content.en.json", (string)gzdecode((string)$v['en']));
         $z->addFromString("$d/nota.txt", $v['note'] . "\n");
     }
+    $z->addFromString('mesaje.json', json_encode(array_map(fn($m) => ['data' => gmdate('Y-m-d\TH:i:s\Z', (int)$m['at'])] + array_diff_key($m, ['at' => 1]),
+        q('SELECT at, name, email, body, lang, status FROM messages ORDER BY id')->fetchAll()), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT));
     if (!$z->close()) throw new ApiError('write-failed', 500);
     plog('backup-downloaded');
     header('Content-Type: application/zip');
