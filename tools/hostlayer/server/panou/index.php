@@ -16,6 +16,7 @@ require __DIR__ . '/lib/media.php';
 require __DIR__ . '/lib/backup.php';
 require __DIR__ . '/lib/messages.php';
 require __DIR__ . '/lib/dash.php';
+require __DIR__ . '/lib/recommend.php';
 
 security_headers();
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
@@ -42,6 +43,12 @@ try {
         case 'contact':   // the site's form: public, limited in lib/messages.php
             same_origin();
             out(api_contact(body_json(24 * 1024)));
+        case 'recommend-open':   // a client with a personal link (lib/recommend.php)
+            same_origin();
+            out(api_recommend_open(body_json(2048)));
+        case 'recommend-send':
+            same_origin();
+            out(api_recommend_send(body_json(24 * 1024)));
         case 'me': out(api_me());
         case 'login': out(api_login(body_json(8192)));
         case 'login-code': out(api_login_code(body_json(8192)));
@@ -83,6 +90,11 @@ try {
         'messages' => api_messages($in),
         'message-set' => api_message_set($in),
         'message-delete' => api_message_delete($in),
+        'recommendations' => api_recommendations(),
+        'invite-new' => api_invite_new($in),
+        'invite-revoke' => api_invite_revoke($in),
+        'recommendation-approve' => api_recommendation_approve($s, $in),
+        'recommendation-delete' => api_recommendation_delete($s, $in),
         'dash' => api_dash(),
         'visits' => api_visits(),
         'backup' => api_backup($s),

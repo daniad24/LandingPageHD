@@ -31,6 +31,9 @@ function api_backup(array $s): never
     }
     $z->addFromString('mesaje.json', json_encode(array_map(fn($m) => ['data' => gmdate('Y-m-d\TH:i:s\Z', (int)$m['at'])] + array_diff_key($m, ['at' => 1]),
         q('SELECT at, name, email, body, lang, status FROM messages ORDER BY id')->fetchAll()), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT));
+    $z->addFromString('recomandari.json', json_encode(array_map(fn($r) => ['data' => gmdate('Y-m-d\TH:i:s\Z', (int)$r['at']), 'acord_la' => gmdate('Y-m-d\TH:i:s\Z', (int)$r['consent_at'])]
+        + array_diff_key($r, ['at' => 1, 'consent_at' => 1]), q('SELECT at, consent_at, consent AS acord, quote, name, role, company, lang, status FROM recommendations ORDER BY id')->fetchAll()),
+        JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT));
     if (!$z->close()) throw new ApiError('write-failed', 500);
     plog('backup-downloaded');
     header('Content-Type: application/zip');

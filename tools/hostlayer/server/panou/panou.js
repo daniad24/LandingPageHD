@@ -54,6 +54,7 @@
     "receiver-old": "Pe server e încă receptorul vechi, care ar suprascrie ce salvezi. Trebuie urcat întâi cel nou (public/_deploy/index.php).",
     "bad-content": "Conținutul nu are forma potrivită. Nu am salvat nimic.", "misaligned": "Lista în engleză e mai lungă decât cea în română. Nu am salvat nimic.",
     "too-long": "Un text e prea lung.", "too-large": "E prea mare.", "moved": "Conținutul s-a schimbat între timp. Uită-te din nou.", "network": "Nu am ajuns la server. Verifică internetul.",
+    "too-many-links": "Ai deja 50 de linkuri nefolosite. Închide din ele.",
     "no-content": "Nu pot citi conținutul de pe server.", "no-zip": "Serverului îi lipsește ZIP."
   };
   function msg(j) {
@@ -298,9 +299,9 @@
 
   function go(tab, first) {
     S.tab = tab;
-    document.querySelectorAll(".tab").forEach(function (b) { if (b.getAttribute("data-tab") === (tab === "istoric" ? "continut" : tab)) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+    document.querySelectorAll(".tab").forEach(function (b) { if (b.getAttribute("data-tab") === (tab === "istoric" || tab === "recomandari" ? "continut" : tab)) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
     clear(main);
-    ({ acasa: homeTab, continut: contentTab, istoric: historyTab, fisiere: filesTab, mesaje: messagesTab, cont: accountTab })[tab]();
+    ({ acasa: homeTab, continut: contentTab, istoric: historyTab, fisiere: filesTab, mesaje: messagesTab, recomandari: recTab, cont: accountTab })[tab]();
     if (!first) { main.focus({ preventScroll: true }); window.scrollTo(0, 0); }
   }
 
@@ -354,13 +355,15 @@
         miss = missingCount(); S.ro = keep[0]; S.en = keep[1];   // only counted: Conținut loads its own copy, with the kept edits
       }
       if (miss) todo.push({ text: miss + (miss === 1 ? " text nu are traducere în engleză." : " texte nu au traducere în engleză."), go: "" });
+      if (j.waiting) todo.unshift({ text: j.waiting === 1 ? "O recomandare așteaptă aprobarea ta." : j.waiting + " recomandări așteaptă aprobarea ta.", go: "@recomandari", btn: "Vezi" });
       if (!todo.length) return;
       fix.hidden = false;
       fix.appendChild(h("ul", { class: "todo" }, todo.map(function (t) {
         return h("li", {}, h("span", { text: t.text }), h("button", { type: "button", class: "btn small-btn", onclick: function () {
+          if (t.go.charAt(0) === "@") return go(t.go.slice(1));
           if (t.go) S.open["sec:" + t.go] = true;
           go("continut");
-        } }, "Rezolvă"));
+        } }, t.btn || "Rezolvă"));
       })));
     });
     api("visits").then(function (v) {
@@ -686,7 +689,8 @@
   var saveBar;
   function contentTab() {
     main.appendChild(h("div", { class: "page-head" }, h("h1", { class: "page-t", text: "Conținut" }),
-      h("button", { type: "button", class: "btn small-btn", onclick: function () { go("istoric"); } }, "Istoric")));
+      h("div", { class: "row-btns" }, h("button", { type: "button", class: "btn small-btn", onclick: function () { go("recomandari"); } }, "Recomandări"),
+        h("button", { type: "button", class: "btn small-btn", onclick: function () { go("istoric"); } }, "Istoric"))));
     var holder = h("div", { class: "sections" }, h("p", { class: "muted", text: "Se încarcă…" }));
     main.appendChild(holder);
     (S.ro ? Promise.resolve({ ok: true, cached: true }) : api("content")).then(function (j) {
@@ -1059,6 +1063,106 @@
     });
   }
 
+  /* ------------------------------------------------------------ Recomandări: personal links, what clients wrote, approval */
+  function recTab() {
+    main.appendChild(h("div", { class: "page-head" }, h("h1", { class: "page-t", text: "Recomandări" }),
+      h("button", { type: "button", class: "btn small-btn", onclick: function () { go("continut"); } }, "← Conținut")));
+    main.appendChild(h("section", { class: "card pad" }, h("h2", { text: "Cere o recomandare" }),
+      h("p", { class: "muted small", text: "Faci un link personal și îl trimiți clientului. Merge o singură dată. Ce scrie apare pe site doar după ce aprobi." }),
+      h("button", { type: "button", class: "btn primary", onclick: newInvite }, "Fă un link")));
+    var box = h("div", { class: "msgs" }, h("p", { class: "muted", text: "Se încarcă…" }));
+    main.appendChild(box);
+    api("recommendations").then(function (j) {
+      clear(box);
+      if (!j.ok) { box.appendChild(h("p", { class: "err", role: "alert", text: msg(j) })); return; }
+      j.items.forEach(function (r) {
+        var wait = r.status === "waiting";
+        box.appendChild(h("section", { class: "card pad rec" },
+          h("div", { class: "badges rec-b" }, h("span", { class: "badge " + (wait ? "warn" : "accent"), text: wait ? "în așteptare" : "pe site" }), h("span", { class: "badge", text: r.lang === "en" ? "scrisă în engleză" : "scrisă în română" })),
+          h("p", { class: "msg-body", text: r.quote }),
+          h("p", {}, h("strong", { text: r.name }), h("span", { class: "muted", text: [r.role, r.company].filter(Boolean).map(function (x) { return " · " + x; }).join("") })),
+          h("details", { class: "small muted" }, h("summary", { text: "Acord dat la " + fmtDate(r.consent_at) }), h("p", { text: r.consent })),
+          h("div", { class: "row-btns" },
+            wait ? h("button", { type: "button", class: "btn small-btn primary", onclick: function () { approve(r); } }, "Aprobă") : null,
+            h("button", { type: "button", class: "btn small-btn danger", onclick: function () { removeRec(r); } }, wait ? "Șterge" : "Scoate de pe site"))));
+      });
+      if (!j.items.length) box.appendChild(h("p", { class: "muted", text: "Nicio recomandare primită încă." }));
+      if (j.invites.length) box.appendChild(h("section", { class: "card list" }, h("h2", { text: "Linkuri nefolosite" }), h("ul", { class: "rows" }, j.invites.map(function (i) {
+        return h("li", { class: "row" }, h("div", {}, h("strong", { text: i.name || "Fără nume" }),
+          h("p", { class: "small muted", text: (i.state === "expired" ? "a expirat pe " : "merge până pe ") + fmtDate(i.expires) + (i.lang === "en" ? " · în engleză" : "") })),
+          h("button", { type: "button", class: "btn small-btn", "aria-label": "Închide linkul pentru " + (i.name || "fără nume"), onclick: function () {
+            api("invite-revoke", { id: i.id }).then(function (r) { if (!r.ok) return toast(msg(r), true); toast("Linkul nu mai merge."); go("recomandari"); });
+          } }, i.state === "expired" ? "Scoate din listă" : "Închide linkul"));
+      }))));
+    });
+  }
+
+  function newInvite() {
+    var n = uid(), l = uid(), d = uid();
+    var name = h("input", { id: n, maxlength: "80", autocomplete: "off" });
+    var lang = h("select", { id: l }, h("option", { value: "ro", text: "Română" }), h("option", { value: "en", text: "Engleză" }));
+    var days = h("select", { id: d }, h("option", { value: "7", text: "7 zile" }), h("option", { value: "30", selected: true, text: "30 de zile" }), h("option", { value: "90", text: "90 de zile" }));
+    dialog("Link pentru o recomandare", [h("label", { for: n, text: "Numele clientului" }), name, h("p", { class: "small muted", text: "Apare gata scris pe pagină; clientul îl poate schimba." }),
+      h("label", { for: l, text: "Limba paginii" }), lang, h("label", { for: d, text: "Cât timp merge" }), days],
+      [{ label: "Anulează", value: null }, { label: "Fă linkul", value: "ok", primary: true }]).then(function (v) {
+      if (v !== "ok") return;
+      api("invite-new", { name: name.value, lang: lang.value, days: +days.value }).then(function (j) {
+        if (!j.ok) return toast(msg(j), true);
+        showLink(j).then(function () { go("recomandari"); });
+      });
+    });
+  }
+
+  function showLink(j) {
+    // after "#": the browser never sends this part to any server
+    var url = location.origin + "/recomandare/" + (j.lang === "en" ? "?lang=en" : "") + "#" + j.token;
+    var text = j.lang === "en" ? "Hi! Could you write a few lines about working with me? It takes two minutes:" : "Salut! Îmi scrii, te rog, câteva rânduri despre cum a fost să lucrăm împreună? Durează două minute:";
+    var box = h("input", { readonly: true, value: url, "aria-label": "Linkul", onfocus: function () { box.select(); } });
+    return dialog("Linkul e gata", [h("p", { text: "Trimite-l doar clientului. Îl vezi o singură dată: dacă îl pierzi, îl închizi și faci altul." }), box,
+      S.site.test ? h("p", { class: "small warn-t", text: "E un link de pe adresa de test: nu îl trimite unui client adevărat." }) : null,
+      h("div", { class: "row-btns" },
+        h("button", { type: "button", class: "btn primary", onclick: function () {
+          (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(function () { toast("Link copiat."); }, function () { box.focus(); box.select(); toast("Copiază linkul selectat.", true); });
+        } }, "Copiază"),
+        navigator.share ? h("button", { type: "button", class: "btn", onclick: function () { navigator.share({ text: text + "\n" + url }).catch(function () {}); } }, "Trimite") : null)], [{ label: "Gata", value: null }]);
+  }
+
+  /* approval writes the content on the server: edits not saved yet on this device would then collide with it */
+  function editsPending() {
+    if (!S.dirty && !readDraft()) return false;
+    toast("Salvează sau renunță întâi la modificările din Conținut.", true); return true;
+  }
+  function approve(r) {
+    if (editsPending()) return;
+    var ro = r.lang === "ro", to = ro ? "engleză" : "română", a = uid(), b = uid();
+    var q2 = h("textarea", { id: a, rows: "5", maxlength: "800" }), r2 = h("input", { id: b, maxlength: "80" });
+    dialog("Aprobi recomandarea?", [h("p", { text: "Apare imediat pe " + place() + ", cu textul de mai jos:" }), h("p", { class: "msg-body", text: r.quote }), h("p", { class: "small muted", text: [r.name, r.role, r.company].filter(Boolean).join(" · ") }),
+      h("label", { for: a, text: "Traducerea în " + to + " (opțional)" }), q2,
+      r.role ? h("label", { for: b, text: "Funcția în " + to + " (opțional)" }) : null, r.role ? r2 : null,
+      h("p", { class: "small muted", text: "Fără traducere, textul apare la fel în ambele limbi." })],
+      [{ label: "Anulează", value: null }, { label: "Aprobă", value: "ok", primary: true }]).then(function (v) {
+      if (v !== "ok") return;
+      api("recommendation-approve", { id: r.id, quote2: q2.value, role2: r2.value }).then(function (j) {
+        if (!j.ok) return toast(msg(j), true);
+        S.ro = null; toast("Aprobată. E deja pe " + place() + "."); go("recomandari");
+      });
+    });
+  }
+  function removeRec(r) {
+    var on = r.status === "approved";
+    if (on && editsPending()) return;
+    confirmBox(on ? "Scoți recomandarea de la " + r.name + "?" : "Ștergi recomandarea de la " + r.name + "?",
+      on ? "Dispare de pe " + place() + " și din listă. Versiunile vechi din Istoric o păstrează." : "Se șterge definitiv, cu tot cu acordul dat.", on ? "Scoate" : "Șterge", true).then(function (ok) {
+      if (!ok) return;
+      api("recommendation-delete", { id: r.id }).then(function (j) {
+        if (!j.ok) return toast(msg(j), true);
+        if (on) S.ro = null;
+        toast(j.site === "not-found" ? "Am scos-o din listă, dar pe site textul a fost schimbat între timp. Verifică în Conținut, la Recomandări." : on ? "Am scos-o de pe " + place() + "." : "Ștearsă.", j.site === "not-found");
+        go("recomandari");
+      });
+    });
+  }
+
   /* ------------------------------------------------------------ backup: one zip, after confirming again */
   function download() {
     return fetch("/panou/?a=backup", { method: "POST", credentials: "same-origin", cache: "no-store", headers: { "Content-Type": "application/json", "X-CSRF": S.csrf }, body: "{}" })
@@ -1080,7 +1184,7 @@
       });
     } }, "Descarcă o copie");
     return h("section", { class: "card pad" }, h("h2", { text: "Copie de siguranță" }),
-      h("p", { class: "muted small", text: "Un fișier zip cu tot conținutul, istoricul, fișierele încărcate și mesajele primite. Nu conține parole sau chei, dar are datele celor care ți-au scris: ține-l într-un loc sigur." }), btn);
+      h("p", { class: "muted small", text: "Un fișier zip cu tot conținutul, istoricul, fișierele încărcate, mesajele și recomandările primite. Nu conține parole sau chei, dar are datele celor care ți-au scris: ține-l într-un loc sigur." }), btn);
   }
 
   /* ------------------------------------------------------------ account */
