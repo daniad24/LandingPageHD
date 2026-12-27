@@ -85,32 +85,86 @@
     // the neutral position slowly follows the way the phone is held, so any angle feels „level”
     base.b += (b - base.b) * .006; base.g += (g - base.g) * .006;
     var nx = clamp((g - base.g) / 16, -1, 1), ny = clamp((b - base.b) / 16, -1, 1);
-    if (!gyro) { gyro = true; html.classList.add("tilting"); }
+    if (!gyro) { gyro = true; html.classList.add("tilting"); if (!tiltHas) { tiltHas = true; tiltSync(); } }
     // a phone is never perfectly still: ignore tiny tremors, so the tiles rest (and the phone does no work) while it's held steady
     if (Math.abs(nx - gx) < .025 && Math.abs(ny - gy) < .025) return;
     gx = nx; gy = ny;
     kick();
   }
-  function startGyro() { addEventListener("deviceorientation", onOrient, { passive: true }); }
+  function startGyro() { tiltOn = true; addEventListener("deviceorientation", onOrient, { passive: true }); tiltSync(); }
+  function stopGyro() {
+    tiltOn = false; removeEventListener("deviceorientation", onOrient);
+    gyro = false; base = null; gx = gy = 0; html.classList.remove("tilting"); kick(); // the tiles ease back to flat
+    tiltSync();
+  }
+  // the visitor's choice is kept in „tilt”: on / off; „tiltNo” = the first offer (the chip) was closed
+  var DOE = window.DeviceOrientationEvent, tiltAsks = !!DOE && typeof DOE.requestPermission === "function";
+  var tiltOn = false, tiltDenied = false, tiltHas = false, chip = null, footTilt = null;
+  function chipClose() { if (!chip) return; var c = chip; chip = null; c.classList.remove("show"); setTimeout(function () { c.remove(); }, 500); }
+  function chipLabel() { if (chip) { chip.firstChild.textContent = "✦ " + G.L("tilt"); chip.lastChild.setAttribute("aria-label", G.L("close")); } }
+  // iOS shows its question only when this runs straight from a tap
+  function askGyro() {
+    DOE.requestPermission().then(function (r) {
+      tiltDenied = r !== "granted";
+      if (tiltDenied) { set("tiltNo", "1"); tiltSync(); } else { set("tilt", "on"); startGyro(); }
+    }).catch(function () { tiltSync(); });
+  }
+  // the footer switch: only on devices that ask for the motion permission, or whose sensor really answers
+  function tiltSync() {
+    if (!footTilt) return;
+    footTilt.hidden = !(tiltAsks || tiltHas);
+    footTilt.setAttribute("aria-checked", tiltOn ? "true" : "false");
+    var st = footTilt.lastChild;
+    st.textContent = G.L(tiltOn ? "tiltOn" : tiltDenied ? "tiltDenied" : "tiltOff");
+    if (tiltDenied && !tiltOn) st.removeAttribute("aria-hidden"); else st.setAttribute("aria-hidden", "true"); // on / off is already read from the switch
+  }
+  function footMount(root) {
+    var f = root.querySelector(".foot");
+    if (!f || reduce || fine || !DOE) return;
+    footTilt = document.createElement("button");
+    footTilt.type = "button"; footTilt.className = "foot-qr foot-tilt"; footTilt.setAttribute("role", "switch");
+    footTilt.innerHTML = "<span>" + G.L("tiltName") + ': </span><span></span>';
+    footTilt.onclick = function () {
+      chipClose();
+      if (tiltOn) { set("tilt", "off"); stopGyro(); }
+      else if (tiltAsks) askGyro();
+      else { set("tilt", "on"); startGyro(); }
+    };
+    f.appendChild(footTilt);
+    tiltSync(); chipLabel();
+  }
   function tiltInit() {
-    if (reduce || fine || !("DeviceOrientationEvent" in window)) return;
-    var DOE = window.DeviceOrientationEvent;
-    if (typeof DOE.requestPermission !== "function") { startGyro(); return; }
-    // iOS asks for permission, and only after a tap
-    if (get("tiltNo")) return;
-    var chip = document.createElement("button");
-    chip.className = "tilt-chip"; chip.type = "button";
-    chip.innerHTML = "✦ " + G.L("tilt") + ' <i aria-label="' + G.L("close") + '">✕</i>';
-    document.body.appendChild(chip);
-    setTimeout(function () { if (scrollY < 160) chip.classList.add("show"); }, get("introSeen") ? 2800 : 1500);
-    var hide = setTimeout(function () { chip.classList.remove("show"); }, 9000);
+    if (reduce || fine || !DOE) return;
+    var pref = get("tilt");
+    if (!tiltAsks) {
+      if (pref === "off") { tiltHas = true; tiltSync(); } else startGyro();
+      return;
+    }
+    if (pref === "off") return;
+    // turned on before: iOS may still remember the answer, and then it needs no tap; otherwise offer again
+    if (pref === "on") DOE.requestPermission().then(function (r) { if (r === "granted") startGyro(); else chipOffer(); }).catch(chipOffer);
+    else chipOffer();
+  }
+  function chipOffer() {
+    if (get("tiltNo") && get("tilt") !== "on") return;
+    var c = chip = document.createElement("div");
+    c.className = "tilt-chip";
+    c.innerHTML = '<button type="button" class="tc-go"></button><button type="button" class="tc-x">✕</button>';
+    chipLabel();
+    document.body.appendChild(c);
+    function leave() { if (chip === c) { if (c.contains(document.activeElement)) setTimeout(leave, 3000); else chipClose(); } }
+    setTimeout(function () {
+      if (chip !== c) return;
+      if (scrollY >= 160) { chipClose(); return; }
+      c.classList.add("show"); setTimeout(leave, 7000);
+    }, get("introSeen") ? 2800 : 1500);
     // it must never sit on top of what the visitor is reading: scrolling away tucks it in
-    addEventListener("scroll", function () { if (scrollY > 160 && chip.classList.contains("show")) chip.classList.remove("show"); }, { passive: true });
-    chip.addEventListener("click", function (ev) {
-      clearTimeout(hide); chip.classList.remove("show");
-      if (ev.target.closest("i")) { set("tiltNo", "1"); return; }
-      DOE.requestPermission().then(function (r) { if (r === "granted") startGyro(); else set("tiltNo", "1"); }).catch(function () {});
-    });
+    addEventListener("scroll", function gone() {
+      if (chip !== c) removeEventListener("scroll", gone);
+      else if (scrollY > 160 && c.classList.contains("show")) { removeEventListener("scroll", gone); chipClose(); }
+    }, { passive: true });
+    c.firstChild.onclick = function () { chipClose(); askGyro(); };
+    c.lastChild.onclick = function () { chipClose(); set("tiltNo", "1"); };
   }
 
   /* ---------- 3. Card → full page (FLIP) ---------- */
@@ -548,7 +602,7 @@
   }
   // called after every render (first load + language switch)
   function mount(root, c, sig, lang) {
-    tiltMount(root, sig); expandMount(root, c); nowMount(root, sig, lang); magnetMount(root);
+    tiltMount(root, sig); footMount(root); expandMount(root, c); nowMount(root, sig, lang); magnetMount(root);
     var bub = bubblesMount(root.querySelector(".sw-page.skills"), c, sig);
     return {
       page: function (i) { if (bub) bub.setActive(i === 1); },
