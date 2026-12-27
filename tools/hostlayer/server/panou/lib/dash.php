@@ -55,7 +55,7 @@ function checklist(array $ro): array
     if (($p['email'] ?? '') === '') $todo[] = ['text' => 'Lipsește adresa de email.', 'go' => 'profile'];
     $quotes = array_filter(is_array($ro['testimonials'] ?? null) ? $ro['testimonials'] : [],
         fn($t) => is_array($t) && trim((string)($t['quote'] ?? '')) !== '' && ($t['hidden'] ?? false) !== true);
-    if (!$quotes) $todo[] = ['text' => 'Nu ai nicio recomandare (secțiunea nu apare pe site până nu adaugi una).', 'go' => 'testimonials'];
+    if (!$quotes) $todo[] = ['text' => 'Nu ai nicio recomandare (secțiunea nu apare pe site până nu ai una).', 'go' => '@recomandari'];
     $photo = ltrim((string)($p['photo'] ?? ''), '/');
     if ($photo === '') $todo[] = ['text' => 'Lipsește poza de profil.', 'go' => 'profile'];
     elseif (upload_path_ok($photo) && ($s = @getimagesize(PUB . "/$photo")) && min($s[0], $s[1]) < 400)
@@ -66,6 +66,6 @@ function checklist(array $ro): array
 function api_dash(): array
 {
     $m = q("SELECT COUNT(*) AS n, COALESCE(SUM(mailed = 0 AND status != 'archived'), 0) AS f FROM messages")->fetch();
-    return ['ok' => true, 'unread' => unread_count(), 'failed' => (int)$m['f'], 'stored' => (int)$m['n'], 'max' => MSG_STORED,
+    return ['ok' => true, 'unread' => unread_count(), 'waiting' => waiting_count(), 'failed' => (int)$m['f'], 'stored' => (int)$m['n'], 'max' => MSG_STORED,
         'todo' => checklist(json_decode(content_read()['ro'], true) ?: []), 'site' => site_state()];
 }
