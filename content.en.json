@@ -145,5 +145,10 @@
       }
     ]
   },
-  "footer": "All rights reserved."
+  "footer": "All rights reserved.",
+  "testimonials": [],
+  "social": [
+    {},
+    {}
+  ]
 }
