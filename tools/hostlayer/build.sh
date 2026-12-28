@@ -8,7 +8,6 @@ OUT=${1:?folder}
 cd "$(git rev-parse --show-toplevel)"
 ALLOW=(index.html 404.html content.json content.en.json robots.txt sitemap.xml 'googleef*.html'
        site assets proiecte inel ig in qr recomandare)
-# The old admin/ is left out: on the hosting /admin/ goes to /panou/ (public.htaccess). GitHub Pages still serves it from the repo.
 [ -e "$OUT" ] && [ -n "$(ls -A "$OUT")" ] && { echo "build: $OUT is not empty" >&2; exit 1; }
 mkdir -p "$OUT"
 git ls-files -z -- "${ALLOW[@]}" | tar --null -T - -cf - | tar -xf - -C "$OUT"

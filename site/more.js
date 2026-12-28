@@ -35,7 +35,7 @@
     code = String(code || "").trim().toLowerCase();
     dbg("code: " + (code || "(none)") + " · host: " + location.hostname);
     if (!/^[a-z0-9-]{2,50}$/.test(code)) return dbg("STOP: no valid GoatCounter code in content.json");
-    if (skip()) return dbg("STOP: this browser is marked \"don't count me\" (skipgc=t). Open the admin → Panou → „Numără vizitele mele (test)”.");
+    if (skip()) return dbg("STOP: this browser is marked \"don't count me\" (skipgc=t). Clear this site's data in the browser to be counted again.");
     if (/^(localhost|127\.)/.test(location.hostname)) return dbg("STOP: local address");
     if (window.CV && window.CV.panouPreview) return dbg("STOP: preview in the panel");
     window.goatcounter = { no_onload: true, allow_local: false };
